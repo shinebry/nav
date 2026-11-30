@@ -1,0 +1,14 @@
+const fs=require('node:fs/promises'),path=require('node:path'),crypto=require('node:crypto');
+function createPlaybackCache(root,{busy=()=>false}={}){
+ const token=crypto.randomUUID(),marker=path.join(root,'.owners',process.pid+'-'+token+'.json');let registered=false,clearing=null;
+ const alive=pid=>{if(!Number.isSafeInteger(pid)||pid<1)return false;try{process.kill(pid,0);return true}catch(error){return error.code==='EPERM'}};
+ async function register(){if(registered)return;await fs.mkdir(path.dirname(marker),{recursive:true,mode:0o700});await fs.writeFile(marker,JSON.stringify({pid:process.pid,token}),{mode:0o600});registered=true}
+ async function size(target){let stat;try{stat=await fs.lstat(target)}catch(error){if(error.code==='ENOENT')return 0;throw error}if(stat.isSymbolicLink())return 0;if(stat.isFile())return stat.size;if(!stat.isDirectory())return 0;let bytes=0;for(const name of await fs.readdir(target))bytes+=await size(path.join(target,name));return bytes}
+ async function otherOwners(){let entries;try{entries=await fs.readdir(path.join(root,'.owners'))}catch(error){if(error.code==='ENOENT')return false;throw error}for(const name of entries){const file=path.join(root,'.owners',name);if(file===marker)continue;try{const stat=await fs.lstat(file);if(stat.isSymbolicLink())return true;const record=JSON.parse(await fs.readFile(file,'utf8'));if(alive(record.pid))return true;await fs.rm(file,{force:true})}catch(error){if(error.code!=='ENOENT')return true}}return false}
+ async function status(){await register();const bytes=await size(path.join(root,'sessions'))+await size(path.join(root,'torrents'));return {bytes,busy:!!busy()||await otherOwners()}}
+ async function clearFiles(){await register();const before=await status();if(before.busy)return {...before,removedBytes:0,protected:true};let removed=0;for(const name of ['sessions','torrents']){if(busy()||await otherOwners())return {bytes:(await status()).bytes,busy:true,removedBytes:removed,protected:true};const target=path.join(root,name);let stat;try{stat=await fs.lstat(target)}catch(error){if(error.code==='ENOENT')continue;throw error}if(stat.isSymbolicLink())continue;const quarantine=path.join(root,'.discard-'+crypto.randomUUID());await fs.rename(target,quarantine);const bytes=await size(quarantine);await fs.rm(quarantine,{recursive:true,force:true});removed+=bytes}return {...await status(),removedBytes:removed,protected:false}}
+ async function close(){if(registered)await fs.rm(marker,{force:true});registered=false}
+ async function clear(){const previous=clearing;let done;const own=new Promise(resolve=>done=resolve);clearing=own;try{if(previous)await previous;return await clearFiles()}finally{done();if(clearing===own)clearing=null}}
+ return {register,status,clear,close,beforeActivity:()=>clearing||Promise.resolve()};
+}
+module.exports={createPlaybackCache};

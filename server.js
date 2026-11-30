@@ -4,7 +4,7 @@ const {handleMatrix}=require('./matrix');
 const {handleEmail}=require('./email');
 const {handleSources}=require('./source-service');
 const {handleMediaProviders,closeMediaEngine}=require('./media-providers');
-const root=__dirname,types={'.html':'text/html','.css':'text/css','.js':'text/javascript','.svg':'image/svg+xml','.gif':'image/gif'};
+const root=__dirname,types={'.html':'text/html','.css':'text/css','.js':'text/javascript','.mjs':'text/javascript','.wasm':'application/wasm','.svg':'image/svg+xml','.gif':'image/gif'};
 const server=http.createServer(async(req,res)=>{let url;try{url=new URL(req.url,'http://localhost')}catch{res.writeHead(400);return res.end('Invalid request')}
 if(await handleMatrix(req,res,url))return;
 if(await handleEmail(req,res,url))return;

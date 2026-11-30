@@ -1,0 +1,8 @@
+(function(root){
+ function type(item){const rows=item.playbackSources?.length?item.playbackSources:[item];for(const source of rows){const mime=source.mime||source.blob?.type||'',name=source.filename||source.sourceURL||'';if(mime.startsWith('image/')||/\.(jpe?g|png|gif|webp|avif|heic|heif|tiff?|bmp)(?:[?#]|$)/i.test(name))return 'photo';if(mime.startsWith('video/')||/\.(mp4|mov|webm|mkv|avi|m4v|m2ts|ts)(?:[?#]|$)/i.test(name))return 'video'}return item.kind==='photo'?'photo':item.kind==='video'?'video':null}
+ const source=item=>{const list=item.playbackSources?.length?item.playbackSources:[item];return list.find(s=>s.id===item.preferredSourceId&&(s.blob||s.sourceURL))||list.find(s=>s.blob)||list.find(s=>s.sourceURL)};
+ const date=item=>{for(const value of [item.gallery?.capturedAt,item.fileModified,item.added]){if(!value)continue;const timestamp=new Date(value).getTime();if(Number.isFinite(timestamp))return timestamp}return 0};
+ function groups(items){const result=new Map();for(const item of [...items].sort((a,b)=>date(b)-date(a)||String(a.id).localeCompare(String(b.id)))){const timestamp=date(item),d=new Date(timestamp),key=timestamp?`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`:'unknown';if(!result.has(key))result.set(key,{key,date:timestamp,items:[]});result.get(key).items.push(item)}return [...result.values()]}
+ function zoom(value){const number=Number(value);if(!Number.isSafeInteger(number)||number<1||number>1600)throw Error('Enter a zoom from 1–1600%');return number}
+ const api={type,source,date,groups,zoom};if(typeof module==='object'&&module.exports)module.exports=api;else root.GalleryModel=api;
+})(typeof globalThis==='object'?globalThis:this);
