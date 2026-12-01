@@ -81,3 +81,9 @@ The Search view searches connected HTTP add-ons and public databases; the main s
 Torrent and converted video playback are provided by the standalone [WebTorrent/FFmpeg engine](docs/playback-engine.md). Use `npm run verify:engine` to run the owned local torrent/conversion integration check. FFmpeg and ffprobe must be installed on the server machine or configured via their environment paths.
 
 Sources now ingest public feeds and supported provider catalogs, with public identity discovery, duplicate stacks, read/Saved state, cached failure recovery, evidence links and on-demand public audio playback. Provider credentials are configured through Manage; unsupported/private social platforms remain profile links. See [Sources](docs/sources.md) for support, setup and verification limits.
+
+## Apps and automatic updates
+
+Settings → Apps and updates lists installed user and system Flatpak apps on the local Linux desktop. **Update** uses Flatpak's configured remotes and **Launch** starts the selected app in that desktop session. System installations follow the desktop's existing permissions.
+
+Run `npm run start:managed` on an installed Nav server to enable unattended Nav releases. Set `NAV_UPDATE_BRANCH` to the release branch on `shinebry/nav` and `NAV_UPDATE_SIGNER` to the release signing key fingerprint. Git must trust that key on the server. The supervisor checks for signed fast-forward releases every 15 minutes, prepares the new version separately, and starts it on the existing port. If startup fails, it restarts the prior version. Browser data stays on the same origin and server data stays in `.local`. The browser receives the new app the next time it loads the page. Users do not need to download an installer for each release.

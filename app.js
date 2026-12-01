@@ -33,7 +33,7 @@ function bindMediaControls(){const update=()=>{document.querySelector('.media-co
 Object.assign(icons,{folder:'<path d="M3 6h7l2 3h9v12H3Z"/>',more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>'});
 icons.settings='<path d="m9 3-1 3-3 1-2 5 2 5 3 1 1 3h6l1-3 3-1 2-5-2-5-3-1-1-3Z"/><circle cx="12" cy="12" r="3"/>';
 icons.message='<path d="M4 4h16v12H9l-5 4Z"/>';
-const persist=()=>{if(window.NavRestoring)return;try{localStorage.setItem('daily-mockup',JSON.stringify({storageVersion:1,sources,read,saved,profile,conversations,lastOnline,settings,ownPosts,postDraft,categories,publishingDraft,tags}))}catch{toast('Storage is full. Try a smaller image.')}};
+const persist=()=>{if(window.NavRestoring)return;try{localStorage.setItem('daily-mockup',JSON.stringify({storageVersion:1,sources,read,saved,profile,conversations,lastOnline,settings,ownPosts,postDraft,categories,publishingDraft,tags}));window.SourceFeeds?.syncSubscriptions()}catch{toast('Storage is full. Try a smaller image.')}};
 const avatar=s=>`<span class="avatar" style="background:${s.color};color:#111">${esc(s.initial)}</span>`;
 function toast(t){const el=document.querySelector('#toast');el.textContent=t;el.style.display='block';clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>el.style.display='none',2600)}
 const emptyView=(p='Saved',source=null)=>({page:p,query:'',kind:'All types',network:'All platforms',searched:false,selectedSource:source,tab:'All updates',sourceMode:'Updates',draft:'',scroll:0,opened:[]});
@@ -68,7 +68,7 @@ function content(){
 
 function postView(p){const source=sources.find(s=>s.id===p.source);return `<details class="update" data-post="${p.id}"><summary><span class="update-source">${page==='Source'?esc(p.platform):`${esc(source.name)}<small>${p.platform}</small>`}</span><span class="update-time">${p.time}</span>${icon('plus')}</summary><div class="update-content"></div></details>`}
 function expandedPost(p){return `<article class="post"><div class="post-body">${p.title?`<h2>${esc(p.title)}</h2>`:''}${p.text?`<p>${esc(p.text)}</p>`:''}${p.description?`<p class="post-description">${esc(p.description)}</p>`:''}${pollMarkup(p)}${postCulturalItems(p)}<div class="post-files">${(p.attachments||[]).map(a=>((a.type?.startsWith('video/')||a.type?.startsWith('audio/'))?`<${a.type.startsWith('video/')?'video':'audio'} class="post-media-preview" data-post-media="${a.id}" controls preload="metadata"></${a.type.startsWith('video/')?'video':'audio'}>`:'')+attachmentView(a)).join('')}</div>${p.type==='live'?'<span class="publish-note">Stream announcement</span>':''}</div>${p.image?`<img class="post-image" src="${p.image}" alt="${esc(p.alt)}">`:''}${openSourcePost(p)}<footer class="post-footer"><div class="post-actions"><button data-read="${p.id}">${icon('check')}${read.includes(p.id)?'Mark unread':'Mark read'}</button><button data-save="${p.id}" aria-label="${saved.includes(p.id)?'Unsave':'Save'} update" style="color:${saved.includes(p.id)?'#fff':'inherit'}">${icon('save')}</button>${p.url?`<a href="${p.url}" target="_blank" rel="noreferrer" aria-label="Open original">${icon('out')}</a>`:''}</div></footer></article>`}
-function sourcesView(){const isSearch=page==='Search';return `<h1 class="sr-only">${isSearch?'Search results':'Sources'}</h1>${!isSearch?`<div class="folder-breadcrumb"><button data-page="Saved">${icon('arrow')} Saved</button></div>`:''}<div class="sources-toolbar sources-heading">${!isSearch?`<div class="source-view-options"><button class="btn today-option" data-page="Today">${icon('home')} Today</button><button class="btn read-option" data-page="Read">${icon('check')} Read</button></div>`:''}<div class="source-management">${!isSearch?`<button class="text-action" id="add-category">${icon('plus')} Category</button>`:''}<button class="btn" id="add-source">${icon('plus')} Import link</button></div></div><div id="source-results">${sourceResults()}</div>${searchedSourcePosts()}${isSearch&&searched&&query?`<section class="public-source-directory"><h2>Public sources</h2><div id="source-directory-results" data-query="${esc(query)}"></div></section>`:''}${isSearch&&searched&&query?`<section class="global-media-search"><div class="media-search-heading"><h2>Media</h2><select id="media-search-type" aria-label="Media search type"><option value="all">All media</option><option value="movie">Movies</option><option value="series">Shows</option><option value="music">Songs</option><option value="album">Albums</option><option value="artist">Artists</option><option value="book">Books</option><option value="game">Games</option></select></div><div id="media-search-results" data-query="${esc(query)}"></div></section>`:''}`}
+function sourcesView(){const isSearch=page==='Search';return `<h1 class="sr-only">${isSearch?'Search results':'Sources'}</h1>${!isSearch?`<div class="folder-breadcrumb"><button data-page="Saved">${icon('arrow')} Saved</button></div>`:''}<div class="sources-toolbar sources-heading">${!isSearch?`<div class="source-view-options"><button class="btn today-option" data-page="Today">${icon('home')} Today</button><button class="btn read-option" data-page="Read">${icon('check')} Read</button></div>`:''}<div class="source-management">${!isSearch?`<button class="text-action" id="add-category">${icon('plus')} Category</button>`:''}<button class="btn" id="add-source">${icon('plus')} Import link</button></div></div><div id="source-results">${sourceResults()}</div>${searchedSourcePosts()}${isSearch&&searched&&query?`<section class="public-source-directory"><h2>Public sources</h2><div id="source-directory-results" data-query="${esc(query)}"></div></section>`:''}${isSearch&&searched&&query?`<section class="global-media-search"><div class="media-search-heading"><h2>Media</h2><select id="media-search-type" aria-label="Media search type"><option value="all">All media</option><option value="movie">Movies</option><option value="series">Shows</option><option value="music">Songs</option><option value="radio">Radio</option><option value="college-radio">College radio</option><option value="album">Albums</option><option value="artist">Artists</option><option value="book">Books</option><option value="game">Games</option></select></div><div id="media-search-results" data-query="${esc(query)}"></div></section>`:''}`}
 function searchedSourcePosts(){if(page!=='Search'||!searched||!query)return '';const list=posts.filter(post=>{const source=sources.find(s=>s.id===post.source);return post.live&&source&&!source.redirectTo&&(saved.includes(post.id)||source.connections?.some(c=>c.id===post.connectionId&&c.enabled!==false))&&(kind==='All types'||source.type===kind)&&(network==='All platforms'||post.platform===network)&&SourceItemModel.matches(post,query)});return list.length?`<section class="source-search-updates"><h2>Updates</h2>${postListView(list)}</section>`:''}
 function sourceResults(){if(page==='Search'&&!searched)return '';const list=sources.filter(s=>!s.redirectTo&&(page!=='Sources'||s.saved)&&(!query||`${s.name} ${(s.aliasNames||[]).join(' ')} ${s.links.join(' ')} ${(s.customLinks||[]).join(' ')} ${(s.connections||[]).map(c=>c.url).join(' ')} ${entityTags(s).map(t=>t.name).join(' ')}`.toLowerCase().includes(query.toLowerCase()))&&(kind==='All types'||s.type===kind)&&(network==='All platforms'||(network==='Custom / legacy link'?s.customLinks?.length:s.links.includes(network)||s.connections?.some(c=>c.platform===network))));return page==='Sources'?categoryTree(list):`<div class="source-grid">${list.map(sourceRow).join('')}</div>${!list.length?'<div class="empty">No sources</div>':''}`}
 function profileView(){return `<div class="page-title"><div><h1>Profile</h1></div></div><section class="profile-card" style="background:${profile.color}"><div class="banner" ${profile.banner?`style="background-image:url('${profile.banner}')"`:''}><button class="btn upload-banner" id="banner-upload">${icon('image')} Change banner</button></div><div class="profile-content"><button class="profile-avatar" id="pfp-upload" style="background:${profile.accent}" aria-label="Upload profile picture">${profile.pfp?`<img src="${profile.pfp}" alt="Your profile picture">`:esc(profile.name.slice(0,1))}</button><div class="own-card-presence">${memberPresence({presence:selfPresence(),lastOnline})}</div>${interfaceFeatures.availability&&profile.openTo&&profile.openTo!=='unavailable'?`<div class="card-availability">Open to ${availabilityChoices.find(([v])=>v===profile.openTo)?.[1].toLowerCase()}</div>`:''}<input class="editable name" data-profile="name" aria-label="Display name" value="${esc(profile.name)}" maxlength="50"><input class="editable handle" data-profile="username" aria-label="Username" value="${esc(profile.username)}" maxlength="30"><div class="profile-fields"><label>TIMEZONE<input type="text" data-profile="timezone" value="${esc(profile.timezone)}" placeholder="America/New_York"></label><label>LOCATION<input type="text" data-profile="location" value="${esc(profile.location)}" placeholder="Your city"></label></div><fieldset class="pronoun-field"><legend>Pronouns</legend>${['he/him','she/her','they/them'].map(value=>`<label><input type="radio" name="pronouns" data-profile="pronouns" value="${value}" ${profile.pronouns===value?'checked':''}>${value}</label>`).join('')}</fieldset><div class="color-row"><label for="card-color">Card</label><input id="card-color" type="color" data-profile="color" value="${profile.color}"><label for="accent-color">Accent</label><input id="accent-color" type="color" data-profile="accent" value="${profile.accent}"></div></div></section>`}
@@ -123,8 +123,8 @@ function bindMessaging(){document.querySelectorAll('[data-message-source]').forE
 
 function bindSourceOpen(){document.querySelectorAll('[data-open-source]').forEach(b=>b.onclick=()=>{selectedSource=b.dataset.openSource;go('Source')})}
 function bindUpdates(){document.querySelectorAll('[data-post]').forEach(d=>d.ontoggle=()=>{const target=d.querySelector('.update-content');if(!d.open){target.innerHTML='';return}const p=posts.find(p=>String(p.id)===d.dataset.post);target.innerHTML=expandedPost(p);bindPublicationView(target);target.querySelector('[data-read]').onclick=()=>{read=read.includes(p.id)?read.filter(n=>n!==p.id):[...read,p.id];persist();const y=document.querySelector('#app').scrollTop;render();const reopened=document.querySelector(`[data-post="${p.id}"]`);if(reopened)reopened.open=true;document.querySelector('#app').scrollTo(0,y)};target.querySelector('[data-save]').onclick=e=>{const exists=saved.includes(p.id);saved=exists?saved.filter(n=>n!==p.id):[...saved,p.id];persist();e.currentTarget.style.color=exists?'':'#fff';e.currentTarget.setAttribute('aria-label',exists?'Save update':'Unsave update');toast(exists?'Removed from saved':'Saved')}})}
-function settingsView(){return `<div class="page-title"><h1>Settings</h1></div><div class="settings-panel"><section><h2>Profile</h2><label class="setting-row"><span>Show my username</span><input type="checkbox" id="show-username" ${settings.showUsername?'checked':''} role="switch"></label></section><section><h2>Messages</h2><label class="setting-row"><span>Timestamp precision</span><select id="message-precision">${[['minutes','Minutes'],['seconds','Seconds'],['milliseconds','Milliseconds']].map(([v,l])=>`<option value="${v}" ${settings.messagePrecision===v?'selected':''}>${l}</option>`).join('')}</select></label><time class="timestamp-preview">${esc(messageTime(new Date().toISOString()))}</time></section>${matrixSettings()}<section><h2>Data</h2><div class="backup-actions"><button class="text-action" id="backup-export">Export backup</button><label class="text-action">Restore backup<input type="file" id="backup-import" accept="application/json,.json" hidden></label></div><div id="backup-status" role="status"></div></section></div>`}
-function bindSettingsAndPost(){window.NavBackup?.bind();document.querySelector('#new-post').onclick=postComposer;const name=document.querySelector('#show-username');if(name)name.onchange=()=>{settings.showUsername=name.checked;persist();render();document.querySelector('#show-username').focus()};const precision=document.querySelector('#message-precision');if(precision)precision.onchange=()=>{settings.messagePrecision=precision.value;persist();render();document.querySelector('#message-precision').focus()}}
+function settingsView(){return `<div class="page-title"><h1>Settings</h1></div><div class="settings-panel"><section><h2>Playback</h2><label class="setting-row"><span>Show synced lyrics above the player</span><input type="checkbox" role="switch" id="show-synced-lyrics" checked></label></section><section id="appearance-controls"><h2>Appearance</h2><label class="setting-row"><span>Theme</span><select aria-label="Theme"><option value="dark">Dark</option><option value="light">Light</option><option value="gradient">Custom gradient</option></select></label><div id="theme-colors" hidden><label class="setting-row"><span>Start color</span><input type="color" id="theme-start"></label><label class="setting-row"><span>End color</span><input type="color" id="theme-end"></label></div></section><section><h2>Apps and updates</h2><div id="installed-apps" role="status"></div></section><section><h2>Profile</h2><label class="setting-row"><span>Show my username</span><input type="checkbox" id="show-username" ${settings.showUsername?'checked':''} role="switch"></label></section><section><h2>Messages</h2><label class="setting-row"><span>Timestamp precision</span><select id="message-precision">${[['minutes','Minutes'],['seconds','Seconds'],['milliseconds','Milliseconds']].map(([v,l])=>`<option value="${v}" ${settings.messagePrecision===v?'selected':''}>${l}</option>`).join('')}</select></label><time class="timestamp-preview">${esc(messageTime(new Date().toISOString()))}</time></section>${matrixSettings()}<section><h2>Data</h2><div class="backup-actions"><button class="text-action" id="backup-export">Export backup</button><label class="text-action">Restore backup<input type="file" id="backup-import" accept="application/json,.json" hidden></label></div><div id="backup-status" role="status"></div></section></div>`}
+function bindSettingsAndPost(){window.bindLyricsSettings?.();window.NavAppearance?.bind();window.NavAppUpdates?.bind();window.NavBackup?.bind();document.querySelector('#new-post').onclick=postComposer;const name=document.querySelector('#show-username');if(name)name.onchange=()=>{settings.showUsername=name.checked;persist();render();document.querySelector('#show-username').focus()};const precision=document.querySelector('#message-precision');if(precision)precision.onchange=()=>{settings.messagePrecision=precision.value;persist();render();document.querySelector('#message-precision').focus()}}
 const gifCollection=[{name:'Hello',url:'assets/hello.gif',tags:'hello hi wave greeting'},{name:'Celebrate',url:'assets/celebrate.gif',tags:'celebrate party yes cheers'},{name:'Thanks',url:'assets/thanks.gif',tags:'thanks thank you heart love'},{name:'Loading',url:'assets/loading.gif',tags:'loading wait thinking'}];
 function gifPicker(){modal('GIFs',`<form id="gif-search" class="gif-search"><input type="text" id="gif-query" placeholder="Search GIFs" aria-label="Search GIFs"><button class="btn" aria-label="Search GIFs">${icon('search')}</button></form><div id="gif-results" class="gif-grid"></div>`);const show=()=>{const query=document.querySelector('#gif-query').value.trim().toLowerCase(),list=gifCollection.filter(g=>!query||g.tags.includes(query)||g.name.toLowerCase().includes(query));document.querySelector('#gif-results').innerHTML=list.map(g=>`<button type="button" data-gif="${gifCollection.indexOf(g)}" aria-label="Send ${esc(g.name)} GIF"><img src="${g.url}" alt="${g.name}"><span>${g.name}</span></button>`).join('')||'<div class="empty">No GIFs</div>';document.querySelectorAll('[data-gif]').forEach(b=>b.onclick=()=>{const g=gifCollection[+b.dataset.gif];(pendingFiles[selectedSource]||=[]).push({id:crypto.randomUUID(),kind:'gif',name:g.name,url:g.url});document.querySelector('#modal').close();drawPending();sendMessage()})};document.querySelector('#gif-search').onsubmit=e=>{e.preventDefault();show()};show();document.querySelector('#gif-query').focus()}
 
@@ -164,16 +164,19 @@ function bindCategories(){document.querySelector('#add-category')?.addEventListe
 
 let publishingDraft={type:'post',text:typeof postDraft==='string'?postDraft:'',title:'',description:'',attachments:[],question:'',options:['',''],schedule:'',openSource:false,license:'',items:[],...stored.publishingDraft},uploadingPostFiles=0,streamPreview=null;
 function savePublishingDraft(){postDraft=publishingDraft.text;persist()}
-function stopStreamPreview(){streamPreview?.getTracks().forEach(t=>t.stop());streamPreview=null;const video=document.querySelector('#stream-preview');if(video){video.srcObject=null;video.hidden=true}const b=document.querySelector('#preview-stream');if(b)b.textContent='Preview'}
+function stopStreamPreview(){streamPreview?.getTracks().forEach(t=>t.stop());streamPreview=null;const video=document.querySelector('#stream-preview');if(video){video.srcObject=null;video.hidden=true;video.closest('.stream-setup')?.classList.remove('preview-cinema');document.querySelector('#stream-preview-cinema')?.setAttribute('aria-pressed','false')}const b=document.querySelector('#preview-stream');if(b)b.textContent='Preview'}
 function scheduleISO(value){if(!value)return null;const parts=value.split(/[-T:]/).map(Number),[y,m,d,h,min]=parts;const wanted=Date.UTC(y,m-1,d,h,min);let guess=wanted;const formatter=new Intl.DateTimeFormat('en-CA',{timeZone:profile.timezone||'America/New_York',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});for(let i=0;i<3;i++){const p=Object.fromEntries(formatter.formatToParts(new Date(guess)).map(p=>[p.type,p.value]));const actual=Date.UTC(+p.year,+p.month-1,+p.day,+p.hour,+p.minute);guess+=wanted-actual}const check=Object.fromEntries(formatter.formatToParts(new Date(guess)).map(p=>[p.type,p.value]));if(+check.year!==y||+check.month!==m||+check.day!==d||+check.hour!==h||+check.minute!==min)throw Error('This time does not exist in your timezone');return new Date(guess).toISOString()}
 function ensureOwnSource(){let s=sources.find(s=>s.id==='self');if(!s){s={id:'self',name:profile.name,initial:profile.name.slice(0,1),color:'#ddd',type:'Person',bio:'',links:['App'],saved:true,member:true,username:profile.username};sources.push(s)}s.name=profile.name;s.username=profile.username;return s}
-function postComposer(){stopStreamPreview();const d=publishingDraft;modal('Post',`<form id="post-form" class="publishing-form"><div class="post-author"><span class="avatar">${esc(profile.name.slice(0,1))}</span><span>${esc(profile.name)}${settings.showUsername?`<small>@${esc(profile.username)}</small>`:''}</span></div><div class="publish-types" role="tablist" aria-label="Post type">${[['post','Post'],['poll','Poll'],['live','Live']].map(([v,l])=>`<button type="button" role="tab" aria-selected="${d.type===v}" data-publish-type="${v}">${l}</button>`).join('')}</div>${d.type==='live'?`<div class="stream-setup"><select id="stream-source" aria-label="Stream source"><option value="camera">Camera</option><option value="screen">Screen</option></select><button type="button" class="btn" id="preview-stream">Preview</button><video id="stream-preview" autoplay playsinline muted hidden></video><p class="publish-note">Streaming service not connected</p></div>`:d.type==='poll'?`<div class="poll-editor"><input type="text" id="poll-question" aria-label="Poll question" placeholder="Question" value="${esc(d.question)}"><div id="poll-options">${pollOptionInputs()}</div><button type="button" class="text-action" id="add-poll-option">${icon('plus')} Add option</button></div>`:''}<textarea id="post-content" aria-label="Post content" placeholder="${d.type==='post'?'Write a post':d.type==='poll'?'Add context (optional)':'Stream announcement (optional)'}" rows="${d.type==='post'?4:2}">${esc(d.text)}</textarea><div id="post-cultural-draft"></div><div id="post-attachment-list"></div><div class="publish-tools"><button type="button" id="post-add-item" class="btn">${icon('sources')} Item</button><button type="button" id="post-attach" class="btn">${icon('plus')} Files</button><input type="file" id="post-file-input" multiple hidden><button type="button" id="post-schedule-toggle" class="btn" aria-expanded="${!!d.schedule}" aria-controls="post-schedule-panel">${icon('clock')} Schedule</button></div><div id="post-schedule-panel" ${d.schedule?'':'hidden'}><label>Publish time · ${esc(profile.timezone)}<input type="datetime-local" id="post-schedule" aria-label="Publish time" value="${esc(d.schedule)}"></label><button type="button" class="text-action" id="clear-schedule">Clear</button><span class="publish-note">Publishes while this app is open</span></div>${openSourceComposer()}<details class="post-optional" ${d.title||d.description?'open':''}><summary>Title & description <span>optional</span></summary><input type="text" id="post-title" aria-label="Post title (optional)" placeholder="Title" value="${esc(d.title)}"><textarea id="post-description" aria-label="Post description (optional)" placeholder="Description" rows="2">${esc(d.description)}</textarea></details><div class="post-compose-actions"><span id="post-upload-status" role="status"></span><button class="btn primary" id="publish-post" type="submit">${d.schedule?'Schedule':d.type==='live'?'Go live':'Post'}</button></div></form>`);document.querySelector('#modal').classList.add('publishing-dialog');document.querySelector('#modal').addEventListener('close',()=>{stopStreamPreview();document.querySelector('#modal').classList.remove('publishing-dialog')},{once:true});bindPublishing();drawCulturalDraft();drawPostAttachments();validatePostButton()}
+function postComposer(){stopStreamPreview();const d=publishingDraft;modal('Post',`<form id="post-form" class="publishing-form"><div class="post-author"><span class="avatar">${esc(profile.name.slice(0,1))}</span><span>${esc(profile.name)}${settings.showUsername?`<small>@${esc(profile.username)}</small>`:''}</span></div><div class="publish-types" role="tablist" aria-label="Post type">${[['post','Post'],['poll','Poll'],['live','Live']].map(([v,l])=>`<button type="button" role="tab" aria-selected="${d.type===v}" data-publish-type="${v}">${l}</button>`).join('')}</div>${d.type==='live'?`<div class="stream-setup"><select id="stream-source" aria-label="Stream source"><option value="camera">Camera</option><option value="screen">Screen</option></select><button type="button" class="btn" id="preview-stream">Preview</button><video id="stream-preview" autoplay playsinline muted hidden></video><button type="button" class="text-action" id="stream-preview-cinema" aria-pressed="false">Cinema mode</button><p class="publish-note">Streaming service not connected</p></div>`:d.type==='poll'?`<div class="poll-editor"><input type="text" id="poll-question" aria-label="Poll question" placeholder="Question" value="${esc(d.question)}"><div id="poll-options">${pollOptionInputs()}</div><button type="button" class="text-action" id="add-poll-option">${icon('plus')} Add option</button></div>`:''}<textarea id="post-content" aria-label="Post content" placeholder="${d.type==='post'?'Write a post':d.type==='poll'?'Add context (optional)':'Stream announcement (optional)'}" rows="${d.type==='post'?4:2}">${esc(d.text)}</textarea><div id="post-cultural-draft"></div><div id="post-attachment-list"></div><div class="publish-tools"><button type="button" id="post-add-item" class="btn">${icon('sources')} Item</button><button type="button" id="post-attach" class="btn">${icon('plus')} Files</button><input type="file" id="post-file-input" multiple hidden><button type="button" id="post-schedule-toggle" class="btn" aria-expanded="${!!d.schedule}" aria-controls="post-schedule-panel">${icon('clock')} Schedule</button></div><div id="post-schedule-panel" ${d.schedule?'':'hidden'}><label>Publish time · ${esc(profile.timezone)}<input type="datetime-local" id="post-schedule" aria-label="Publish time" value="${esc(d.schedule)}"></label><button type="button" class="text-action" id="clear-schedule">Clear</button><span class="publish-note">Publishes while this app is open</span></div>${openSourceComposer()}<details class="post-optional" ${d.title||d.description?'open':''}><summary>Title & description <span>optional</span></summary><input type="text" id="post-title" aria-label="Post title (optional)" placeholder="Title" value="${esc(d.title)}"><textarea id="post-description" aria-label="Post description (optional)" placeholder="Description" rows="2">${esc(d.description)}</textarea></details><div class="post-compose-actions"><span id="post-upload-status" role="status"></span><button class="btn primary" id="publish-post" type="submit">${d.schedule?'Schedule':d.type==='live'?'Go live':'Post'}</button></div></form>`);document.querySelector('#modal').classList.add('publishing-dialog');document.querySelector('#modal').addEventListener('close',()=>{stopStreamPreview();document.querySelector('#modal').classList.remove('publishing-dialog')},{once:true});bindPublishing();drawCulturalDraft();drawPostAttachments();validatePostButton()}
 function pollOptionInputs(){return publishingDraft.options.map((value,i)=>`<div class="poll-option-input"><input type="text" data-poll-option="${i}" aria-label="Poll option ${i+1}" placeholder="Option ${i+1}" value="${esc(value)}"><button type="button" data-remove-option="${i}" aria-label="Remove option ${i+1}" ${publishingDraft.options.length<=2?'disabled':''}>${icon('close')}</button></div>`).join('')}
 function bindPollInputs(){document.querySelectorAll('[data-poll-option]').forEach(el=>el.oninput=()=>{publishingDraft.options[+el.dataset.pollOption]=el.value;savePublishingDraft();validatePostButton()});document.querySelectorAll('[data-remove-option]').forEach(el=>el.onclick=()=>{publishingDraft.options.splice(+el.dataset.removeOption,1);savePublishingDraft();document.querySelector('#poll-options').innerHTML=pollOptionInputs();bindPollInputs();validatePostButton()})}
 function validatePostButton(){const d=publishingDraft,b=document.querySelector('#publish-post');if(!b)return;const has=d.text.trim()||d.title.trim()||d.description.trim()||d.attachments.length||d.items?.length;b.disabled=!!uploadingPostFiles||!!(d.openSource&&(!d.license||!d.attachments.length))||(d.type==='poll'?(!d.question.trim()||d.options.some(o=>!o.trim())||d.options.length<2):d.type==='live'?!d.schedule:!has);b.textContent=d.schedule?'Schedule':d.type==='live'?'Go live':'Post';document.querySelector('#post-upload-status').textContent=uploadingPostFiles?'Adding files…':''}
 async function addPostFiles(files){uploadingPostFiles+=files.length;validatePostButton();for(const file of files){try{const a={id:crypto.randomUUID(),name:file.name,type:file.type||'application/octet-stream',size:file.size,kind:'file'};await storeMedia(a.id,file);publishingDraft.attachments.push(a);savePublishingDraft()}catch(e){toast(e.name==='QuotaExceededError'?'Device storage is full. File not added.':'Could not add file')}finally{uploadingPostFiles--;if(document.querySelector('#post-attachment-list'))drawPostAttachments();validatePostButton()}}}
 function drawPostAttachments(){const root=document.querySelector('#post-attachment-list');if(!root)return;root.innerHTML=publishingDraft.attachments.map((a,i)=>`<div class="post-file-draft">${attachmentView(a)}<button type="button" data-remove-post-file="${i}" aria-label="Remove ${esc(a.name)}">${icon('close')}</button></div>`).join('');root.querySelectorAll('[data-remove-post-file]').forEach(b=>b.onclick=()=>{publishingDraft.attachments.splice(+b.dataset.removePostFile,1);savePublishingDraft();drawPostAttachments();validatePostButton()});hydrateMedia(root)}
-function bindPublishing(){document.querySelector('#post-add-item').onclick=itemPicker;document.querySelector('#post-open-source').onchange=e=>{publishingDraft.openSource=e.target.checked;document.querySelector('#post-license-panel').hidden=!e.target.checked;savePublishingDraft();validatePostButton()};document.querySelector('#post-license').onchange=e=>{publishingDraft.license=e.target.value;savePublishingDraft();validatePostButton()};for(const [id,key] of [['post-content','text'],['post-title','title'],['post-description','description'],['poll-question','question'],['post-schedule','schedule']]){const el=document.getElementById(id);if(el)el.oninput=()=>{publishingDraft[key]=el.value;savePublishingDraft();validatePostButton()}}document.querySelectorAll('[data-publish-type]').forEach(b=>b.onclick=()=>{publishingDraft.type=b.dataset.publishType;savePublishingDraft();stopStreamPreview();postComposer()});bindPollInputs();document.querySelector('#add-poll-option')?.addEventListener('click',()=>{publishingDraft.options.push('');savePublishingDraft();document.querySelector('#poll-options').innerHTML=pollOptionInputs();bindPollInputs();document.querySelector('[data-poll-option]:last-of-type')?.focus();validatePostButton()});document.querySelector('#post-attach').onclick=()=>document.querySelector('#post-file-input').click();document.querySelector('#post-file-input').onchange=e=>{addPostFiles([...e.target.files]);e.target.value=''};document.querySelector('#post-schedule-toggle').onclick=e=>{const panel=document.querySelector('#post-schedule-panel');panel.hidden=!panel.hidden;e.currentTarget.setAttribute('aria-expanded',String(!panel.hidden));if(!panel.hidden)document.querySelector('#post-schedule').focus()};document.querySelector('#clear-schedule').onclick=()=>{publishingDraft.schedule='';document.querySelector('#post-schedule').value='';savePublishingDraft();validatePostButton()};document.querySelector('#preview-stream')?.addEventListener('click',async()=>{if(streamPreview){stopStreamPreview();return}const button=document.querySelector('#preview-stream');button.disabled=true;try{const type=document.querySelector('#stream-source').value,stream=type==='screen'?await navigator.mediaDevices.getDisplayMedia({video:true,audio:true}):await navigator.mediaDevices.getUserMedia({video:true,audio:true});const video=document.querySelector('#stream-preview');if(!video){stream.getTracks().forEach(t=>t.stop());return}streamPreview=stream;video.srcObject=stream;video.hidden=false;button.textContent='Stop preview';stream.getVideoTracks()[0].onended=stopStreamPreview}catch(e){toast(e.name==='NotAllowedError'?'Preview permission was not granted':'Preview unavailable')}finally{if(button.isConnected)button.disabled=false}});document.querySelector('#stream-source')?.addEventListener('change',stopStreamPreview);const form=document.querySelector('#post-form');form.ondragover=e=>{if(e.dataTransfer.types.includes('Files'))e.preventDefault()};form.ondrop=e=>{e.preventDefault();addPostFiles([...e.dataTransfer.files])};form.onsubmit=e=>{e.preventDefault();submitPublication()}}
+function bindPublishing(){
+const cinema=document.querySelector('#stream-preview-cinema');
+if(cinema)cinema.onclick=()=>{const active=cinema.closest('.stream-setup').classList.toggle('preview-cinema');cinema.setAttribute('aria-pressed',String(active))};
+document.querySelector('#post-add-item').onclick=itemPicker;document.querySelector('#post-open-source').onchange=e=>{publishingDraft.openSource=e.target.checked;document.querySelector('#post-license-panel').hidden=!e.target.checked;savePublishingDraft();validatePostButton()};document.querySelector('#post-license').onchange=e=>{publishingDraft.license=e.target.value;savePublishingDraft();validatePostButton()};for(const [id,key] of [['post-content','text'],['post-title','title'],['post-description','description'],['poll-question','question'],['post-schedule','schedule']]){const el=document.getElementById(id);if(el)el.oninput=()=>{publishingDraft[key]=el.value;savePublishingDraft();validatePostButton()}}document.querySelectorAll('[data-publish-type]').forEach(b=>b.onclick=()=>{publishingDraft.type=b.dataset.publishType;savePublishingDraft();stopStreamPreview();postComposer()});bindPollInputs();document.querySelector('#add-poll-option')?.addEventListener('click',()=>{publishingDraft.options.push('');savePublishingDraft();document.querySelector('#poll-options').innerHTML=pollOptionInputs();bindPollInputs();document.querySelector('[data-poll-option]:last-of-type')?.focus();validatePostButton()});document.querySelector('#post-attach').onclick=()=>document.querySelector('#post-file-input').click();document.querySelector('#post-file-input').onchange=e=>{addPostFiles([...e.target.files]);e.target.value=''};document.querySelector('#post-schedule-toggle').onclick=e=>{const panel=document.querySelector('#post-schedule-panel');panel.hidden=!panel.hidden;e.currentTarget.setAttribute('aria-expanded',String(!panel.hidden));if(!panel.hidden)document.querySelector('#post-schedule').focus()};document.querySelector('#clear-schedule').onclick=()=>{publishingDraft.schedule='';document.querySelector('#post-schedule').value='';savePublishingDraft();validatePostButton()};document.querySelector('#preview-stream')?.addEventListener('click',async()=>{if(streamPreview){stopStreamPreview();return}const button=document.querySelector('#preview-stream');button.disabled=true;try{const type=document.querySelector('#stream-source').value,stream=type==='screen'?await navigator.mediaDevices.getDisplayMedia({video:true,audio:true}):await navigator.mediaDevices.getUserMedia({video:true,audio:true});const video=document.querySelector('#stream-preview');if(!video){stream.getTracks().forEach(t=>t.stop());return}streamPreview=stream;video.srcObject=stream;video.hidden=false;button.textContent='Stop preview';stream.getVideoTracks()[0].onended=stopStreamPreview}catch(e){toast(e.name==='NotAllowedError'?'Preview permission was not granted':'Preview unavailable')}finally{if(button.isConnected)button.disabled=false}});document.querySelector('#stream-source')?.addEventListener('change',stopStreamPreview);const form=document.querySelector('#post-form');form.ondragover=e=>{if(e.dataTransfer.types.includes('Files'))e.preventDefault()};form.ondrop=e=>{e.preventDefault();addPostFiles([...e.dataTransfer.files])};form.onsubmit=e=>{e.preventDefault();submitPublication()}}
 function submitPublication(){if(document.querySelector('#publish-post').disabled)return;const d=publishingDraft;let publishAt=null;try{publishAt=scheduleISO(d.schedule);if(publishAt&&new Date(publishAt)<=new Date())throw Error('Choose a future publish time')}catch(e){toast(e.message||'Invalid publish time');return}if(d.type==='live'&&!publishAt){toast('Streaming service not connected');return}ensureOwnSource();const post={id:Date.now(),source:'self',platform:'App',time:'Just now',title:d.title.trim(),text:d.text.trim(),description:d.description.trim(),attachments:d.attachments.slice(),items:(d.items||[]).slice(),openSource:!!d.openSource,license:d.openSource?d.license:null,contributions:[],type:d.type,status:publishAt?'scheduled':'published',publishAt,createdAt:new Date().toISOString()};if(d.type==='poll'){const options=d.options.map(o=>o.trim());if(new Set(options.map(o=>o.toLocaleLowerCase())).size!==options.length){toast('Poll options must be different');return}post.poll={question:d.question.trim(),options,vote:null}}ownPosts.unshift(post);if(!publishAt)posts.unshift(post);publishingDraft={type:'post',text:'',title:'',description:'',attachments:[],question:'',options:['',''],schedule:''};postDraft='';persist();document.querySelector('#modal').close();selectedSource='self';go('Source');sourceMode=publishAt?'Scheduled':'Updates';render();toast(publishAt?'Scheduled':'Posted')}
 function publishDuePosts(){if(window.NavRestoring)return;const now=Date.now();let changed=false;for(const p of ownPosts){if(p.status==='scheduled'&&new Date(p.publishAt).getTime()<=now){p.status='published';p.time='Just now';if(!posts.some(x=>x.id===p.id))posts.unshift(p);changed=true}}if(changed){persist();if(page==='Source'&&selectedSource==='self'&&sourceMode==='Scheduled')render()}}
 function scheduledPostsView(){const list=ownPosts.filter(p=>p.status==='scheduled').sort((a,b)=>new Date(a.publishAt)-new Date(b.publishAt));return `<div class="scheduled-posts">${list.map(p=>`<details class="scheduled-item"><summary>${p.type==='live'?'Stream announcement':p.type==='poll'?'Poll':'Post'}<time>${esc(messageTime(p.publishAt))}</time></summary><div>${p.title?`<h3>${esc(p.title)}</h3>`:''}${p.text?`<p>${esc(p.text)}</p>`:''}${p.poll?`<p>${esc(p.poll.question)}</p>`:''}<button class="btn" data-reschedule="${p.id}">Reschedule</button></div></details>`).join('')||'<div class="empty">No scheduled posts</div>'}</div>`}
@@ -203,27 +206,553 @@ function bindArtworkFallback(root){root.querySelectorAll('.cultural-art img').fo
 function itemPicker(){savePublishingDraft();stopStreamPreview();modal('Add an item',`<form id="catalog-search"><select id="catalog-type" aria-label="Item type">${Object.entries(itemKinds).map(([key,label])=>`<option value="${key}">${label}</option>`).join('')}</select><div class="catalog-query"><input type="text" id="catalog-query" aria-label="Search database" placeholder="Search a title or name" required><button class="btn" aria-label="Search items">${icon('search')}</button></div></form><div id="catalog-status" role="status"></div><div id="catalog-results"></div><button type="button" class="text-action" id="catalog-back">Back to post</button>`);document.querySelector('#modal').classList.add('publishing-dialog');document.querySelector('#catalog-query').focus();document.querySelector('#catalog-back').onclick=()=>{catalogAbort?.abort();postComposer()};document.querySelector('#catalog-search').onsubmit=async e=>{e.preventDefault();const query=document.querySelector('#catalog-query').value.trim(),kind=document.querySelector('#catalog-type').value;if(!query)return;catalogAbort?.abort();catalogAbort=new AbortController();const status=document.querySelector('#catalog-status'),results=document.querySelector('#catalog-results');status.textContent='Searching…';results.innerHTML='';try{const response=await fetch('/api/catalog?type='+encodeURIComponent(kind)+'&q='+encodeURIComponent(query),{signal:catalogAbort.signal});const data=await response.json();if(!response.ok)throw Error(data.error||'Database unavailable');if(!results.isConnected)return;status.textContent=data.items.length?'':'No matches';results.innerHTML=data.items.map((item,i)=>`<div class="catalog-result">${culturalCard(item)}<button type="button" class="btn" data-add-cultural="${i}" ${(publishingDraft.items||[]).some(x=>x.id===item.id)?'disabled':''}>${(publishingDraft.items||[]).some(x=>x.id===item.id)?'Added':'Add'}</button></div>`).join('');bindArtworkFallback(results);results.querySelectorAll('[data-add-cultural]').forEach(b=>b.onclick=()=>{const item=data.items[+b.dataset.addCultural];publishingDraft.items||=[];if(!publishingDraft.items.some(x=>x.id===item.id))publishingDraft.items.push(item);savePublishingDraft();postComposer()})}catch(error){if(error.name!=='AbortError'&&status.isConnected)status.textContent=error.message}};document.querySelector('#catalog-type').onchange=()=>{catalogAbort?.abort();document.querySelector('#catalog-results').innerHTML='';document.querySelector('#catalog-status').textContent='';document.querySelector('#catalog-query').focus()}}
 
 const emailState={address:'',items:[],hasMore:false,before:null,message:null};
-let matrixAccounts=[],matrixSearchCursor=null;const matrixChats=new Map();
-async function matrixAPI(path,options={}){const response=await fetch('/api/matrix/'+path,{...options,headers:{...(options.body?{'Content-Type':'application/json'}:{}),...options.headers}});const data=await response.json();if(!response.ok){const error=new Error(data.error||'Matrix request failed');error.deliveryUnknown=data.deliveryUnknown;throw error}return data}
-function matrixSettings(){return `<section class="matrix-settings"><h2>Messaging</h2><div class="setting-row"><span>Self-hosted bridges</span><button class="btn" id="check-matrix">Check connection</button></div><div id="matrix-connection" role="status"></div><div class="bridge-setup-actions"><button class="btn" id="browse-matrix">Choose chats</button><button class="btn" id="show-platforms" aria-expanded="false" aria-controls="messaging-platforms">Platforms</button></div><div id="messaging-platforms" hidden></div></section>`}
-async function checkMatrix(){const status=document.querySelector('#matrix-connection'),button=document.querySelector('#check-matrix');button.disabled=true;status.textContent='Connecting…';try{const c=await matrixAPI('status');if(!c.configured){status.textContent='Run npm run setup:matrix, then npm run personal.';return}const data=await matrixAPI('accounts');matrixAccounts=data.items;status.innerHTML=matrixAccounts.map(a=>`<div class="matrix-account"><span>${esc(a.network)}</span><small>${esc(a.status.replaceAll('_',' '))}</small></div>`).join('')||'No accounts connected in Matrix'}catch(e){status.textContent=e.message}finally{if(button.isConnected)button.disabled=false}}
-async function matrixChatPicker(){modal('Matrix chats',`<form id="matrix-chat-search"><select id="matrix-account" aria-label="Platform"><option value="">All connected accounts</option>${matrixAccounts.map(a=>`<option value="${esc(a.accountID)}">${esc(a.network)}</option>`).join('')}</select><div class="catalog-query"><input type="text" id="matrix-chat-query" placeholder="Chat name" aria-label="Find Matrix chat"><button class="btn" aria-label="Find chats">${icon('search')}</button></div></form><div id="matrix-chat-status" role="status"></div><div id="matrix-chat-results"></div><button class="btn full" id="matrix-more-chats" hidden>Load more</button>`);matrixSearchCursor=null;const lookup=async(more=false)=>{const status=document.querySelector('#matrix-chat-status'),results=document.querySelector('#matrix-chat-results'),params=new URLSearchParams({q:document.querySelector('#matrix-chat-query').value.trim(),account:document.querySelector('#matrix-account').value});if(more&&matrixSearchCursor)params.set('cursor',matrixSearchCursor);status.textContent='Loading chats…';if(!more)results.innerHTML='';try{const data=await matrixAPI('chats?'+params);if(!results.isConnected)return;matrixSearchCursor=data.cursor;status.textContent=data.items.length?'':'No chats';const fragment=document.createElement('div');fragment.innerHTML=data.items.map((chat,i)=>`<div class="matrix-chat-result"><span><strong>${esc(chat.title)}</strong><small>${esc(chat.network)}${chat.invited?' · Invitation':chat.type==='group'?' · Group':''}</small></span><button type="button" class="btn" data-import-chat="${i}">Add</button></div>`).join('');fragment.querySelectorAll('[data-import-chat]').forEach(button=>button.onclick=async()=>{const chat=data.items[+button.dataset.importChat];if(chat.invited){try{await matrixAPI('join',{method:'POST',body:JSON.stringify({room:chat.id})})}catch(e){status.textContent=e.message;return}}const id='matrix:'+encodeURIComponent(chat.id);let source=sources.find(s=>s.id===id);if(!source){source={id,name:chat.title,initial:chat.title.slice(0,1),color:'#aaa',type:chat.type==='group'?'Organization':'Person',bio:'',links:[chat.network],saved:true,matrixChatId:chat.id,matrixAccountID:chat.accountID,matrixNetwork:chat.network,matrixReadOnly:chat.isReadOnly};sources.push(source)}else source.saved=true;persist();document.querySelector('#modal').close();selectedSource=id;go('Source')});results.append(fragment);document.querySelector('#matrix-more-chats').hidden=!data.hasMore||!data.cursor}catch(e){if(status.isConnected)status.textContent=e.message}};document.querySelector('#matrix-chat-search').onsubmit=e=>{e.preventDefault();matrixSearchCursor=null;lookup()};document.querySelector('#matrix-more-chats').onclick=()=>lookup(true);document.querySelector('#matrix-chat-query').focus()}
-function matrixChatState(id){if(!matrixChats.has(id))matrixChats.set(id,{messages:[],draft:'',loaded:false,loading:false,sending:false,cursor:null,hasMore:false,error:'',notice:''});return matrixChats.get(id)}
-function matrixSourceView(source){const state=matrixChatState(source.id);return `<div class="page-title"><div><h1>${esc(source.name)}</h1><span class="matrix-network">${esc(source.matrixNetwork)}</span></div><button class="btn" data-tag-source="${source.id}" aria-label="Tags for ${esc(source.name)}">${icon('tag')}</button></div><section class="conversation matrix-conversation"><div class="matrix-chat-toolbar"><button class="text-action" id="refresh-matrix">${icon('refresh')} Refresh</button><button class="text-action" id="older-matrix" ${!state.hasMore?'hidden':''}>Earlier messages</button></div><div id="matrix-message-status" role="status"></div><div class="message-history" id="matrix-history" role="log" aria-live="polite"></div><form id="matrix-send-form"><textarea id="matrix-send-text" aria-label="Message ${esc(source.name)} on ${esc(source.matrixNetwork)}" placeholder="${source.matrixReadOnly?'Read-only chat':'Message '+esc(source.name)}" rows="1" ${source.matrixReadOnly||state.sending?'disabled':''}>${esc(state.draft)}</textarea><button class="composer-icon" aria-label="Send on ${esc(source.matrixNetwork)}" id="matrix-send-button" ${source.matrixReadOnly||state.sending?'disabled':''}>${icon('send')}</button></form></section>`}
-function drawMatrixMessages(source){const root=document.querySelector('#matrix-history');if(!root||selectedSource!==source.id)return;const state=matrixChatState(source.id),wasBottom=root.scrollHeight-root.scrollTop-root.clientHeight<60,y=root.scrollTop;root.innerHTML=state.messages.map(m=>`<article class="chat-message"><span class="avatar">${esc((m.isSender?profile.name:m.senderName||source.name).slice(0,1))}</span><div class="message-main"><header><strong>${esc(m.isSender?profile.name:m.senderName||source.name)}</strong><time>${esc(m.timestamp?messageTime(m.timestamp,false):'')}</time></header>${m.text?`<p>${esc(m.text)}</p>`:''}${m.hasAttachments?`<div class="matrix-media">${m.image?`<img src="/api/matrix/media?${new URLSearchParams({room:source.matrixChatId,event:m.id})}" alt="${esc(m.fileName)}" loading="lazy">`:''}<a href="/api/matrix/media?${new URLSearchParams({room:source.matrixChatId,event:m.id})}" download>${esc(m.fileName||'Download attachment')}</a></div>`:''}${m.editedTimestamp?'<span class="edited-label">edited on platform</span>':''}</div></article>`).join('')+(state.loaded&&!state.messages.length?'<div class="empty">No messages</div>':'');root.scrollTop=wasBottom?root.scrollHeight:y;document.querySelector('#matrix-message-status').textContent=state.error||state.notice||(state.loading?'Loading…':'');document.querySelector('#older-matrix').hidden=!state.hasMore;const button=document.querySelector('#matrix-send-button');button.disabled=state.sending||source.matrixReadOnly||!document.querySelector('#matrix-send-text').value.trim();document.querySelector('#matrix-send-text').disabled=state.sending||source.matrixReadOnly}
-async function loadMatrixMessages(source,older=false){const state=matrixChatState(source.id);if(state.loading)return;state.loading=true;state.error='';drawMatrixMessages(source);try{const params=new URLSearchParams({chat:source.matrixChatId});if(older&&state.cursor)params.set('cursor',state.cursor);const data=await matrixAPI('messages?'+params);const all=older?[...data.items,...state.messages]:data.items;state.messages=[...new Map(all.map(m=>[m.id,m])).values()].sort((a,b)=>new Date(a.timestamp)-new Date(b.timestamp));state.cursor=data.cursor;state.hasMore=data.hasMore;state.loaded=true}catch(e){state.error=e.message}finally{state.loading=false;drawMatrixMessages(source)}}
-function bindMatrix(){document.querySelector('#check-matrix')?.addEventListener('click',checkMatrix);document.querySelector('#browse-matrix')?.addEventListener('click',matrixChatPicker);document.querySelector('#show-platforms')?.addEventListener('click',e=>{const list=document.querySelector('#messaging-platforms');list.hidden=!list.hidden;e.currentTarget.setAttribute('aria-expanded',String(!list.hidden));if(!list.hidden)loadMessagingPlatforms()});const source=sources.find(s=>s.id===selectedSource);if(!source?.matrixChatId||page!=='Source')return;const state=matrixChatState(source.id),input=document.querySelector('#matrix-send-text');document.querySelector('#refresh-matrix').onclick=()=>loadMatrixMessages(source);document.querySelector('#older-matrix').onclick=()=>loadMatrixMessages(source,true);input.oninput=()=>{state.draft=input.value;input.style.height='auto';input.style.height=Math.min(input.scrollHeight,180)+'px';drawMatrixMessages(source)};document.querySelector('#matrix-send-form').onsubmit=async e=>{e.preventDefault();if(state.sending||source.matrixReadOnly||!input.value.trim())return;const text=input.value;state.sending=true;state.error='';state.notice='Sending…';drawMatrixMessages(source);try{const data=await matrixAPI('messages?'+new URLSearchParams({chat:source.matrixChatId}),{method:'POST',body:JSON.stringify({text})});state.notice='Accepted by homeserver';if(input.value===text){input.value='';state.draft=''}await loadMatrixMessages(source)}catch(e){state.error=e.message;state.notice=''}finally{state.sending=false;drawMatrixMessages(source)}};input.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();document.querySelector('#matrix-send-form').requestSubmit()}};drawMatrixMessages(source);if(!state.loaded)loadMatrixMessages(source)}
+const matrixChats = new Map();
+let matrixAccount = null, matrixPoll;
+async function matrixAPI(route, options = {}, accountKey = null) {
+  const response = await fetch('/api/matrix/'+route,{
+    ...options, headers:{
+      ...(typeof options.body === 'string' ? {'Content-Type':'application/json'} : {}),
+      ...(accountKey ? {'X-Nav-Matrix-Account':accountKey} : {}), ...options.headers
+    }
+  });
+  const data = await response.json();
+  if (!response.ok) throw Object.assign(new Error(data.error || 'Matrix request failed'),{status:response.status});
+  return data;
+}
+const matrixPost = (route,data,accountKey) => matrixAPI(route,{method:'POST',body:JSON.stringify(data)},accountKey);
+function matrixSettings() {
+  return `<section class="matrix-settings"><h2>Messaging</h2><div class="setting-row"><div><strong>Matrix</strong><div id="matrix-connection" role="status">Checking connection…</div></div><button class="btn" id="matrix-sign-in">Sign in</button></div><div class="bridge-setup-actions"><button class="btn" id="browse-matrix">Choose chats</button><button class="btn" id="show-platforms" aria-expanded="false" aria-controls="messaging-platforms">Platforms</button></div><div id="messaging-platforms" hidden></div></section>`;
+}
+function setMatrixAccount(account) {
+  if (matrixAccount?.accountKey !== account?.accountKey) matrixChats.clear();
+  matrixAccount = account;
+}
+async function checkMatrix() {
+  const status = document.querySelector('#matrix-connection');
+  const button = document.querySelector('#matrix-sign-in');
+  if (!status) return;
+  try {
+    const config = await matrixAPI('status');
+    const account = config.configured ? (await matrixAPI('accounts')).items[0] : null;
+    if (!status.isConnected) return;
+    setMatrixAccount(account);
+    status.textContent = account ? account.userId : 'Sign in to your Matrix homeserver';
+    button.textContent = account ? 'Manage connection' : 'Sign in';
+  } catch (error) {
+    if (status.isConnected) status.textContent = error.message;
+  }
+}
+function matrixSignIn() {
+  const account = matrixAccount;
+  modal(account ? 'Matrix connection' : 'Sign in to Matrix',`
+    <form id="matrix-login-form" class="matrix-login-form">
+      <label class="category-field">Homeserver<input name="homeserver" type="url" value="${esc(account?.homeserver || '')}" placeholder="https://matrix.example.org" spellcheck="false" required></label>
+      <label class="category-field">Sign-in method<select name="method"><option value="password">Password</option><option value="token">Matrix device token</option></select></label>
+      <div class="matrix-login-form" id="matrix-password-fields">
+        <label class="category-field">Matrix username<input name="username" value="${esc(account?.userId || '')}" placeholder="@you:example.org" autocomplete="username" required></label>
+        <label class="category-field">Password<input name="password" type="password" autocomplete="current-password" required></label>
+      </div>
+      <label class="category-field" id="matrix-token-field" hidden>Device token<input name="token" type="password" autocomplete="off" disabled required></label>
+      <div class="bridge-setup-actions"><button class="btn">Sign in</button>${account ? '<button type="button" class="text-action" id="matrix-disconnect">Disconnect</button>' : ''}</div>
+    </form><p id="matrix-login-status" role="status"></p>`);
+  const form = document.querySelector('#matrix-login-form');
+  const status = document.querySelector('#matrix-login-status');
+  const disconnect = document.querySelector('#matrix-disconnect');
+  const submit = form.querySelector('button');
+  const {method,username,password,token,homeserver} = form.elements;
+  method.onchange = () => {
+    const usingToken = method.value === 'token';
+    document.querySelector('#matrix-password-fields').hidden = usingToken;
+    document.querySelector('#matrix-token-field').hidden = !usingToken;
+    username.disabled = password.disabled = usingToken;
+    token.disabled = !usingToken;
+  };
+  const update = async (connecting) => {
+    submit.disabled = true;
+    if (disconnect) disconnect.disabled = true;
+    status.textContent = connecting ? 'Signing in…' : 'Disconnecting…';
+    try {
+      if (connecting) {
+        const credentials = method.value === 'token' ? {token:token.value} : {username:username.value,password:password.value};
+        setMatrixAccount(await matrixPost('session',{homeserver:homeserver.value,...credentials}));
+      } else {
+        await matrixAPI('session',{method:'DELETE',body:'{}'});
+        setMatrixAccount(null);
+      }
+      if (form.isConnected) document.querySelector('#modal').close();
+      checkMatrix();
+      if (document.querySelector('#messaging-platforms')?.hidden === false) loadMessagingPlatforms();
+    } catch (error) {
+      if (status.isConnected) status.textContent = error.message;
+    } finally {
+      password.value = token.value = '';
+      if (form.isConnected) {
+        submit.disabled = false;
+        if (disconnect) disconnect.disabled = false;
+      }
+    }
+  };
+  form.onsubmit = event => { event.preventDefault(); update(true); };
+  if (disconnect) disconnect.onclick = () => update(false);
+}
+function openMatrixSource(chat) {
+  const id = 'matrix:'+encodeURIComponent(chat.id);
+  let source = sources.find(item => item.id === id);
+  if (!source) {
+    source={id,name:chat.title,initial:chat.title.slice(0,1),color:'#aaa',type:chat.type==='group'?'Organization':'Person',bio:'',links:[chat.network],saved:true,matrixChatId:chat.id,matrixAccountID:chat.accountID};
+    sources.push(source);
+  }
+  Object.assign(source,{saved:true,matrixAccountKey:chat.accountKey,matrixNetwork:chat.network,
+    matrixPlatform:chat.platform || 'matrix',matrixCommunity:chat.community,matrixManagement:chat.management || source.matrixManagement,matrixReadOnly:chat.isReadOnly});
+  if (chat.management || matrixChats.get(id)?.accountKey !== chat.accountKey) matrixChats.delete(id);
+  persist();
+  document.querySelector('#modal').close();
+  selectedSource = id;
+  go('Source');
+  if (chat.warning) toast(chat.warning);
+}
+function matrixChatPicker(platform = '') {
+  modal(platform === 'discord' ? 'Discord chats' : 'Matrix chats',`
+    <form id="matrix-chat-search"><select id="matrix-account" aria-label="Platform"><option value="">All platforms</option></select>
+    <div class="catalog-query"><input type="search" id="matrix-chat-query" placeholder="Chat name" aria-label="Find chats"><button class="btn" aria-label="Find chats">${icon('search')}</button></div></form>
+    <div id="matrix-chat-status" role="status"></div><div id="matrix-chat-results"></div>`);
+  const form = document.querySelector('#matrix-chat-search'), filter = document.querySelector('#matrix-account');
+  const status = document.querySelector('#matrix-chat-status'), results = document.querySelector('#matrix-chat-results');
+  const query = document.querySelector('#matrix-chat-query');
+  let request = 0;
+  const lookup = async () => {
+    const version = ++request;
+    status.textContent = 'Loading chats…';
+    results.replaceChildren();
+    try {
+      // Read all platform names once per search so the filter stays available after selection.
+      const data = await matrixAPI('chats?'+new URLSearchParams({q:query.value.trim()}));
+      if (!results.isConnected || version !== request) return;
+      const current = platform || filter.value;
+      const platforms = new Map([...filter.options].slice(1).map(option => [option.value,option.textContent]));
+      for (const chat of data.items) platforms.set(chat.platform,chat.network);
+      if (current && !platforms.has(current)) platforms.set(current,current === 'discord' ? 'Discord' : current);
+      filter.replaceChildren(new Option('All platforms',''),...[...platforms].sort((a,b) => a[1].localeCompare(b[1])).map(([key,name]) => new Option(name,key)));
+      filter.value = current;
+      platform = '';
+      const chats = data.items.filter(chat => !current || chat.platform === current);
+      status.textContent = chats.length ? '' : current === 'discord' ? 'No Discord chats yet. Link Discord or bridge a server channel first.' : 'No matching chats';
+      results.innerHTML = chats.map((chat,index) => `<div class="matrix-chat-result"><span><strong>${esc(chat.title)}</strong><small>${esc(chat.network)}${chat.community?' · '+esc(chat.community):''}${chat.invited?' · Invitation':chat.type==='group'?' · Group':''}</small></span><button type="button" class="btn" data-import-chat="${index}">${chat.invited?'Join':'Open'}</button></div>`).join('');
+      results.querySelectorAll('[data-import-chat]').forEach(button => button.onclick = async () => {
+        const chat = chats[Number(button.dataset.importChat)];
+        button.disabled = true;
+        try {
+          if (chat.invited) await matrixPost('join',{room:chat.id},chat.accountKey);
+          if (results.isConnected) openMatrixSource(chat);
+        } catch (error) {
+          status.textContent = error.message;
+          button.disabled = false;
+        }
+      });
+    } catch (error) {
+      if (status.isConnected && request === version) status.textContent = error.message;
+    }
+  };
+  form.onsubmit = event => { event.preventDefault(); lookup(); };
+  filter.onchange = lookup;
+  lookup();
+}
+function matrixChatState(id) {
+  if (!matrixChats.has(id)) matrixChats.set(id,{messages:new Map(),updates:new Map(),draft:'',status:'',typing:[],receipts:[],loaded:false});
+  return matrixChats.get(id);
+}
+function matrixSourceView(source) {
+  const state = matrixChatState(source.id);
+  const linking = source.matrixManagement && source.matrixPlatform === 'discord';
+  return `<div class="page-title"><div><h1>${esc(source.name)}</h1><span class="matrix-network" id="matrix-network">${esc(source.matrixNetwork)}</span></div><button class="btn" data-tag-source="${esc(source.id)}" aria-label="Tags for ${esc(source.name)}">${icon('tag')}</button></div>
+    <section class="conversation matrix-conversation">
+      ${linking ? '<p class="matrix-bridge-guide">Scan the latest QR in the Discord mobile app and approve the login. Direct messages appear in Discord chats after linking.</p>' : ''}
+      <div class="matrix-chat-toolbar"><button class="text-action" id="refresh-matrix">${icon('refresh')} Refresh</button><button class="text-action" id="older-matrix" hidden>Earlier messages</button>
+      ${linking ? '<button class="text-action" id="matrix-discord-qr">New QR</button><button class="text-action" id="matrix-discord-bot">Use a bot</button><button class="text-action" id="matrix-discord-guilds">List servers</button><button class="text-action" id="matrix-discord-bridge-guild">Bridge server</button><button class="text-action" id="matrix-discord-chats">Discord chats</button>' : ''}</div>
+      <div id="matrix-message-status" role="status"></div><div class="message-history" id="matrix-history" role="log"></div>
+      <div id="matrix-typing" role="status"></div><div id="matrix-compose-context" hidden><span></span><button type="button" class="text-action" id="matrix-cancel-context">Cancel</button></div>
+      <form id="matrix-send-form"><input id="matrix-file" type="file" hidden><button class="text-action" type="button" id="matrix-attach" hidden>Attach</button>
+      <textarea id="matrix-send-text" aria-label="Message ${esc(source.name)}" placeholder="Message ${esc(source.name)}" rows="1" disabled>${esc(state.draft)}</textarea>
+      <button class="composer-icon" aria-label="Send message" id="matrix-send-button" disabled>${icon('send')}</button><button class="text-action" type="button" id="matrix-mark-read" hidden>Mark read</button></form></section>`;
+}
+function matrixMessages(state) {
+  const removed = new Set([...state.updates.values()].filter(r => r.kind === 'remove').map(r => r.target));
+  const relations = new Map();
+  for (const update of state.updates.values()) {
+    if (removed.has(update.id) || update.kind === 'remove') continue;
+    if (!relations.has(update.target)) relations.set(update.target,[]);
+    relations.get(update.target).push(update);
+  }
+  return [...state.messages.values()].filter(message => !removed.has(message.id) || message.isSender && !message.encryptedUnavailable)
+    .sort((a,b) => Number(a.sortKey)-Number(b.sortKey)).map(message => {
+      if (removed.has(message.id)) return {...message,text:'Message removed',hasAttachments:false,removed:true};
+      const records = relations.get(message.id) || [];
+      const edit = records.filter(record => record.kind === 'edit' && record.sender === message.senderId).sort((a,b) => b.time-a.time)[0];
+      const reactions = records.filter(record => record.kind === 'reaction');
+      return {...message,text:edit?.text ?? message.text,editedTimestamp:edit?.time,reactions};
+    });
+}
+function drawMatrixMessages(source, view, preserve = false) {
+  if (!view.isConnected) return;
+  const state = matrixChatState(source.id), root = view.querySelector('#matrix-history'), caps = state.capabilities || {};
+  const messages = matrixMessages(state), byId = new Map(messages.map(message => [message.id,message]));
+  const keys = caps.allowedReactions?.length ? caps.allowedReactions : ['👍','❤️','😂','😮','😢'];
+  const action = (id,label) => `<button class="text-action" type="button" data-matrix-action="${id}">${label}</button>`;
+  const eligible = (message,age) => message.isSender && (!age || Date.now()-Number(message.sortKey) <= age*1000);
+  const html = messages.map(message => {
+    const name = message.isSender ? profile.name : message.senderName || source.name;
+    const actions = !message.removed && !message.encryptedUnavailable && [
+      caps.reply && action('reply','Reply'),
+      caps.react && `<select aria-label="Add reaction" data-matrix-action="react"><option value="">React</option>${keys.map(key=>`<option value="${esc(key)}">${esc(key)}</option>`).join('')}</select>`,
+      caps.edit && eligible(message,caps.editMaxAge) && message.msgtype === 'm.text' && action('edit','Edit'),
+      caps.remove && eligible(message,caps.deleteMaxAge) && action('remove','Remove')
+    ].filter(Boolean).join('');
+    const mediaURL = '/api/matrix/media?'+new URLSearchParams({room:source.matrixChatId,event:message.id,accountKey:state.accountKey || ''});
+    const reactions = new Map();
+    for (const reaction of message.reactions || []) {
+      if (!reactions.has(reaction.key)) reactions.set(reaction.key,{count:0,own:null});
+      const row = reactions.get(reaction.key);
+      row.count++;
+      if (reaction.own) row.own = reaction.id;
+    }
+    const read = state.receipts.filter(item => item.event === message.id);
+    return `<article class="chat-message" data-matrix-event="${esc(message.id)}"><span class="avatar">${esc(name.slice(0,1))}</span><div class="message-main">
+      <header><strong>${esc(name)}</strong><time>${esc(message.timestamp?messageTime(message.timestamp,false):'')}</time></header>
+      ${message.replyTo ? `<small class="matrix-reply">↳ ${esc(byId.get(message.replyTo)?.text?.slice(0,100) || 'Reply to a message')}</small>` : ''}
+      ${message.text && !(message.image && message.fileName === 'qr.png') ? `<p>${esc(message.text)}</p>` : ''}
+      ${message.hasAttachments ? `<div class="matrix-media">${message.image ? `<img src="${esc(mediaURL)}" alt="${esc(message.fileName)}" loading="lazy">` : ''}<a href="${esc(mediaURL)}" download>${esc(message.fileName)}</a></div>` : ''}
+      ${message.editedTimestamp ? '<span class="edited-label">Edited</span>' : ''}
+      ${reactions.size ? `<div class="matrix-message-actions">${[...reactions].map(([key,row]) => row.own && caps.react ?
+        `<button type="button" class="text-action" data-matrix-action="unreact" data-reaction-id="${esc(row.own)}" aria-label="Remove reaction ${esc(key)}">${esc(key)} ${row.count}</button>` :
+        `<span>${esc(key)} ${row.count}</span>`).join('')}</div>` : ''}
+      ${actions ? `<div class="matrix-message-actions">${actions}</div>` : ''}
+      ${read.length ? `<small class="matrix-reply">Read by ${esc(read.map(item=>item.user).join(', '))}</small>` : ''}
+    </div></article>`;
+  }).join('') || (state.loaded ? '<div class="empty">No messages</div>' : '');
+  if (html !== state.drawn || !root.childNodes.length && html) {
+    const y = root.scrollTop, height = root.scrollHeight;
+    const bottom = !preserve && root.scrollHeight-y-root.clientHeight < 60;
+    root.innerHTML = html;
+    root.scrollTop = preserve ? y+root.scrollHeight-height : bottom ? root.scrollHeight : y;
+    state.drawn = html;
+  }
+  view.querySelector('#matrix-message-status').textContent = state.error || state.status || state.bridgeError || (state.loading && !state.loaded ? 'Loading…' : caps.text === false ? 'Read-only chat' : '');
+  view.querySelector('#older-matrix').hidden = !state.hasMore;
+  view.querySelector('#matrix-typing').textContent = state.typing.length ? state.typing.join(', ')+' typing…' : '';
+  view.querySelector('#matrix-attach').hidden = !caps.attachments || source.matrixManagement;
+  const read = view.querySelector('#matrix-mark-read');
+  read.hidden = !caps.receipts || !messages.length || source.matrixManagement;
+  read.disabled = state.pending;
+  const context = view.querySelector('#matrix-compose-context');
+  context.hidden = !state.context;
+  if (state.context) context.querySelector('span').textContent = (state.context.action === 'edit' ? 'Editing' : 'Replying to')+' '+state.context.preview;
+  const input = view.querySelector('#matrix-send-text');
+  input.disabled = !caps.text || state.pending;
+  view.querySelector('#matrix-send-button').disabled = input.disabled || !input.value.trim();
+  document.querySelector('#matrix-network').textContent = [source.matrixManagement ? source.matrixNetwork : caps.network || source.matrixNetwork,source.matrixCommunity].filter(Boolean).join(' · ');
+}
+async function loadMatrixMessages(source,view,older=false) {
+  const state = matrixChatState(source.id);
+  if (state.loading) return;
+  state.loading = true;
+  drawMatrixMessages(source,view);
+  try {
+    const params = new URLSearchParams({chat:source.matrixChatId});
+    if (older && state.cursor) params.set('cursor',state.cursor);
+    const data = await matrixAPI('messages?'+params,{},source.matrixAccountKey || state.accountKey);
+    if (!view.isConnected) return;
+    state.accountKey = data.accountKey;
+    state.capabilities = data.capabilities;
+    state.error = '';
+    state.blocked = false;
+    state.receipts = data.receipts;
+    state.typing = data.typing;
+    if (source.matrixManagement && source.matrixPlatform === 'discord') {
+      const authError = data.items.find(message => !message.isSender && /Error connecting to login websocket/i.test(message.text));
+      const newQR = data.items.find(message => message.image && message.fileName === 'qr.png');
+      state.bridgeError = authError && (!newQR || Number(authError.sortKey) >= Number(newQR.sortKey)) ?
+        'Discord QR login could not connect. Try a new QR or use a Discord bot for server channels.' : '';
+    }
+    for (const message of data.items) state.messages.set(message.id,message);
+    for (const update of data.updates) state.updates.set(update.id,update);
+    if (!state.loaded || older) {
+      state.cursor = data.cursor;
+      state.hasMore = data.hasMore;
+    }
+    state.loaded = true;
+  } catch (error) {
+    state.blocked = [401,403,409].includes(error.status);
+    if (!state.loaded || state.blocked) {
+      state.capabilities = null;
+      state.messages.clear();
+      state.updates.clear();
+      state.receipts = state.typing = [];
+    }
+    state.error = error.message;
+  } finally {
+    state.loading = false;
+    drawMatrixMessages(source,view,older);
+  }
+}
+function bindMatrix() {
+  clearTimeout(matrixPoll);
+  document.querySelector('#matrix-sign-in')?.addEventListener('click',matrixSignIn);
+  document.querySelector('#browse-matrix')?.addEventListener('click',() => matrixChatPicker());
+  document.querySelector('#show-platforms')?.addEventListener('click',event => {
+    const list = document.querySelector('#messaging-platforms');
+    list.hidden = !list.hidden;
+    event.currentTarget.setAttribute('aria-expanded',String(!list.hidden));
+    if (!list.hidden) loadMessagingPlatforms();
+  });
+  if (document.querySelector('#matrix-connection')) checkMatrix();
+  const view = document.querySelector('.matrix-conversation'), source = sources.find(s => s.id === selectedSource);
+  if (!view || !source?.matrixChatId || page !== 'Source') return;
+  const state = matrixChatState(source.id), input = view.querySelector('#matrix-send-text'), file = view.querySelector('#matrix-file');
+  state.drawn = '';
+  const route = 'messages?'+new URLSearchParams({chat:source.matrixChatId});
+  const post = data => matrixPost(route,data,source.matrixAccountKey || state.accountKey);
+  const refresh = older => loadMatrixMessages(source,view,older);
+  const poll = async () => {
+    if (!view.isConnected) return;
+    if (!document.hidden && !state.pending && !state.blocked) await refresh(false);
+    if (view.isConnected) matrixPoll = setTimeout(poll,source.matrixManagement ? 2000 : 4000);
+  };
+  const action = async (request,onSuccess) => {
+    if (state.pending) return;
+    state.pending = true;
+    state.error = '';
+    state.status = 'Sending…';
+    drawMatrixMessages(source,view);
+    try {
+      const result = await request();
+      onSuccess?.();
+      state.status = result.accepted ? 'Accepted by homeserver' : '';
+      await refresh(false);
+    } catch (error) {
+      state.error = error.message;
+      state.status = '';
+    } finally {
+      state.pending = false;
+      drawMatrixMessages(source,view);
+    }
+  };
+  const cancelContext = () => {
+    if (state.context?.action === 'edit') input.value = state.draft = state.context.draft;
+    state.context = null;
+    drawMatrixMessages(source,view);
+  };
+  view.querySelector('#refresh-matrix').onclick = () => refresh(false);
+  view.querySelector('#older-matrix').onclick = () => refresh(true);
+  view.querySelector('#matrix-discord-qr')?.addEventListener('click',event => openPlatformBridge('discord','link',event.currentTarget));
+  view.querySelector('#matrix-discord-bot')?.addEventListener('click',() => discordBotLogin(source));
+  view.querySelector('#matrix-discord-bridge-guild')?.addEventListener('click',() => discordBridgeServer(source));
+  view.querySelector('#matrix-discord-guilds')?.addEventListener('click',event => openPlatformBridge('discord','guilds',event.currentTarget));
+  view.querySelector('#matrix-discord-chats')?.addEventListener('click',() => matrixChatPicker('discord'));
+  view.querySelector('#matrix-mark-read').onclick = () => {
+    const message = matrixMessages(state).findLast(message => !message.removed && !message.isSender);
+    if (message) action(() => post({action:'read',event:message.id}));
+  };
+  view.querySelector('#matrix-cancel-context').onclick = cancelContext;
+  view.querySelector('#matrix-attach').onclick = () => file.click();
+  file.onchange = () => {
+    const selected = file.files[0];
+    file.value = '';
+    if (!selected) return;
+    const params = new URLSearchParams({chat:source.matrixChatId,name:selected.name});
+    action(() => matrixAPI('attachment?'+params,{method:'POST',body:selected,headers:{'Content-Type':selected.type || 'application/octet-stream'}},source.matrixAccountKey || state.accountKey));
+  };
+  const actOnEvent = event => {
+    const control = event.target.closest('[data-matrix-action]');
+    const id = control?.closest('[data-matrix-event]')?.dataset.matrixEvent;
+    if (!control || !id || state.pending || (control.tagName === 'SELECT') !== (event.type === 'change')) return;
+    const message = matrixMessages(state).find(item => item.id === id);
+    const kind = control.dataset.matrixAction;
+    if (!message) return;
+    if (kind === 'react') {
+      if (control.value) action(() => post({action:'react',event:id,key:control.value}));
+      control.value = '';
+    } else if (kind === 'unreact' || kind === 'remove') {
+      if (kind === 'remove' && !confirm('Remove this message from the conversation?')) return;
+      action(() => post({action:'remove',event:control.dataset.reactionId || id}));
+    } else {
+      cancelContext();
+      state.context = {action:kind,id,preview:message.text.slice(0,75),draft:state.draft};
+      if (kind === 'edit') input.value = message.text;
+      drawMatrixMessages(source,view);
+      input.focus();
+    }
+  };
+  view.querySelector('#matrix-history').onclick = actOnEvent;
+  view.querySelector('#matrix-history').onchange = actOnEvent;
+  let lastTyping = 0;
+  input.oninput = () => {
+    if (state.context?.action !== 'edit') state.draft = input.value;
+    input.style.height = 'auto';
+    input.style.height = Math.min(input.scrollHeight,180)+'px';
+    if (state.capabilities?.typing && !source.matrixManagement && Date.now()-lastTyping > 3000) {
+      lastTyping = Date.now();
+      post({action:'typing',typing:!!input.value.trim()}).catch(() => {});
+    }
+    drawMatrixMessages(source,view);
+  };
+  const form = view.querySelector('#matrix-send-form');
+  form.onsubmit = event => {
+    event.preventDefault();
+    if (input.disabled || !input.value.trim()) return;
+    const text = input.value, context = state.context;
+    const data = context?.action === 'edit' ? {action:'edit',event:context.id,text} : {text,replyTo:context?.id};
+    action(() => post(data),() => {
+      input.value = state.draft = context?.action === 'edit' ? context.draft : '';
+      state.context = null;
+    });
+  };
+  input.onkeydown = event => {
+    if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+      event.preventDefault();
+      form.requestSubmit();
+    }
+  };
+  refresh(false);
+  matrixPoll = setTimeout(poll,source.matrixManagement ? 2000 : 4000);
+}
 icons.refresh='<path d="M20 7v5h-5M4 17v-5h5M6 6a8 8 0 0 1 13 4M18 18A8 8 0 0 1 5 14"/>';
-
-
-async function loadMessagingPlatforms(){const target=document.querySelector('#messaging-platforms');if(!target)return;target.textContent='Loading platforms…';try{const data=await matrixAPI('bridges');if(!target.isConnected)return;target.innerHTML=data.items.map(b=>`<div class="platform-connection"><div><strong>${esc(b.name)}</strong><small>${b.status==='email'?(b.installed?'Account configured':'Not connected'):b.status==='native'?(b.installed?'Direct connection':'Setup required'):b.installed&&b.needsConfiguration?.length?'API credentials required':b.installed?(b.externalConfigured?'External bridge configured':b.status==='experimental'||b.community?'Community bridge installed':'Bridge installed'):b.status==='packaged'?'Setup required':b.status==='external'?b.id==='applemessages'?'Mac relay required':'Separate setup required':b.status==='experimental'?'Community bridge · Not verified':'Not available'}</small></div><div class="platform-actions">${b.status==='email'?`${b.installed?'<button class="text-action" data-email-open>Inbox</button>':''}<button class="btn" data-email-configure>${b.installed?'Configure':'Connect'}</button>`:b.status==='native'?`<button class="text-action" data-matrix-chats>Chats</button><button class="btn" data-matrix-new>New chat</button>`:b.installed&&b.needsConfiguration?.length?`<button class="btn" data-platform-credentials="${b.id}">Configure</button>`:b.installed?`<button class="text-action" data-platform-open="${b.id}">Open</button><button class="btn" data-platform-link="${b.id}">Link</button>`:b.status!=='unavailable'?`<button class="btn" data-platform-setup="${b.id}">Setup</button>`:''}</div></div>`).join('');target.querySelector('[data-email-open]')?.addEventListener('click',openEmailInbox);target.querySelector('[data-email-configure]')?.addEventListener('click',emailConfigure);target.querySelector('[data-matrix-chats]')?.addEventListener('click',matrixChatPicker);target.querySelector('[data-matrix-new]')?.addEventListener('click',newMatrixChat);target.querySelectorAll('[data-platform-credentials]').forEach(button=>button.onclick=telegramCredentials);target.querySelectorAll('[data-platform-link]').forEach(button=>button.onclick=()=>openPlatformBridge(button.dataset.platformLink,'link',button));target.querySelectorAll('[data-platform-open]').forEach(button=>button.onclick=()=>openPlatformBridge(button.dataset.platformOpen,'open',button));target.querySelectorAll('[data-platform-setup]').forEach(button=>button.onclick=()=>platformSetup(data.items.find(b=>b.id===button.dataset.platformSetup)))}catch(e){target.textContent=e.message}}
-async function openPlatformBridge(id,action,button){if(button)button.disabled=true;const status=document.querySelector('#matrix-connection');if(status)status.textContent='Opening bridge…';try{const chat=await matrixAPI('bridges/'+id+'/'+action,{method:'POST',body:'{}'}),sourceId='matrix:'+encodeURIComponent(chat.id);let source=sources.find(s=>s.id===sourceId);if(!source){source={id:sourceId,name:chat.title,initial:chat.network.slice(0,1),color:'#aaa',type:'Person',bio:'',links:[chat.network],saved:true,matrixChatId:chat.id,matrixAccountID:'matrix',matrixNetwork:chat.network,matrixReadOnly:false};sources.push(source)}else source.saved=true;persist();selectedSource=sourceId;go('Source')}catch(e){if(status?.isConnected)status.textContent=e.message;if(button?.isConnected)button.disabled=false}}
-function platformSetup(bridge){modal(esc(bridge.name),`${bridge.reason?`<p class="modal-intro">${esc(bridge.reason)}</p>`:''}${bridge.setupCommand?`<pre class="bridge-command">${esc(bridge.setupCommand)}</pre><p class="bridge-platform-note">Run on Windows, Linux, or macOS with Docker.</p>`:`<a class="text-action" href="${esc(bridge.url||'https://github.com/'+bridge.repo)}" target="_blank" rel="noreferrer">Upstream setup ${icon('out')}</a><p class="bridge-platform-note">After registering the bridge on your homeserver, add its bot below.</p><form id="external-bridge-form"><label class="category-field">Matrix bot ID<input type="text" id="external-bot" required placeholder="@bridgebot:nav.local" value="${bridge.bot?'@'+bridge.bot+':nav.local':''}"></label><label class="category-field">Command prefix<input type="text" id="external-prefix" required value="${esc(bridge.prefix||'!bridge')}"></label><button class="btn full">Save external bridge</button></form><div id="external-bridge-status" role="status"></div>`}`);document.querySelector('#external-bridge-form')?.addEventListener('submit',async e=>{e.preventDefault();try{await matrixAPI('bridges/'+bridge.id+'/configure',{method:'POST',body:JSON.stringify({bot:document.querySelector('#external-bot').value.trim(),prefix:document.querySelector('#external-prefix').value.trim()})});document.querySelector('#modal').close();loadMessagingPlatforms()}catch(error){document.querySelector('#external-bridge-status').textContent=error.message}})}
-
+async function loadMessagingPlatforms() {
+  const target = document.querySelector('#messaging-platforms');
+  if (!target) return;
+  target.textContent = 'Loading platforms…';
+  try {
+    const {items,connected} = await matrixAPI('bridges');
+    if (!target.isConnected) return;
+    target.innerHTML = items.map(bridge => {
+      let status, actions;
+      const action = (name,label,style = 'text-action') => `<button class="${style}" data-platform="${bridge.id}" data-bridge-action="${name}">${label}</button>`;
+      if (bridge.status === 'email') {
+        status = bridge.installed ? 'Account configured' : 'Not connected';
+        actions = (bridge.installed ? action('email-open','Inbox') : '') + action('email-configure',bridge.installed ? 'Configure' : 'Connect','btn');
+      } else if (bridge.status === 'native') {
+        status = connected ? 'Direct connection' : 'Sign in to Matrix';
+        actions = connected ? action('chats','Chats') + action('new','New chat','btn') : action('sign-in','Sign in','btn');
+      } else if (bridge.installed && bridge.needsConfiguration?.length) {
+        status = 'API credentials required';
+        actions = action('credentials','Configure','btn');
+      } else if (bridge.installed && connected) {
+        status = bridge.auth || 'Bridge configured';
+        actions = (bridge.id === 'discord' ? action('chats','Chats') : '') +
+          action('open','Manage') + action('link',bridge.id === 'discord' ? 'Link with QR' : 'Link','btn');
+      } else {
+        status = bridge.installed ? 'Sign in to Matrix first' : bridge.status === 'unavailable' ? bridge.reason : bridge.reason || 'Bridge setup required';
+        actions = bridge.installed ? action('sign-in','Sign in','btn') : bridge.status === 'unavailable' ? '' : action('setup','Setup','btn');
+      }
+      return `<div class="platform-connection"><div><strong>${esc(bridge.name)}</strong><small>${esc(status)}</small></div><div class="platform-actions">${actions}</div></div>`;
+    }).join('');
+    target.querySelectorAll('[data-bridge-action]').forEach(button => button.onclick = () => {
+      const id = button.dataset.platform;
+      const action = button.dataset.bridgeAction;
+      switch (action) {
+        case 'sign-in': matrixSignIn(); break;
+        case 'chats': matrixChatPicker(id); break;
+        case 'new': newMatrixChat(); break;
+        case 'credentials': telegramCredentials(); break;
+        case 'setup': platformSetup(items.find(item => item.id === id),connected); break;
+        case 'email-open': openEmailInbox(); break;
+        case 'email-configure': emailConfigure(); break;
+        default: openPlatformBridge(id,action,button);
+      }
+    });
+  } catch (error) { target.textContent = error.message; }
+}
+async function openPlatformBridge(id,action,button) {
+  if (button) button.disabled = true;
+  const status = document.querySelector('#matrix-message-status') || document.querySelector('#matrix-connection');
+  if (status) status.textContent = 'Opening bridge…';
+  try {
+    const source = sources.find(item => item.id === selectedSource);
+    const accountKey = page === 'Source' ? source?.matrixAccountKey : matrixAccount?.accountKey;
+    const chat = await matrixPost('bridges/'+id+'/'+action,{},accountKey);
+    if (!button || button.isConnected) openMatrixSource(chat);
+  } catch (error) {
+    if (status?.isConnected) status.textContent = error.message;
+  } finally {
+    if (button?.isConnected) button.disabled = false;
+  }
+}
+function discordBotLogin(source) {
+  modal('Connect a Discord bot',`
+    <p class="bridge-platform-note">Use a bot you own for servers that have invited it. The community bridge also needs the Server Members and Message Content intents enabled.</p>
+    <p><a class="text-action" target="_blank" rel="noreferrer" href="https://discord.com/developers/applications">Discord Developer Portal</a></p>
+    <form class="matrix-login-form" id="discord-bot-login"><label class="category-field">Bot token<input type="password" name="token" required autocomplete="off"></label><button class="btn">Connect bot</button></form>
+    <p id="matrix-login-status" role="status"></p>`);
+  submitDiscordBridge('#discord-bot-login','bot','token',source);
+}
+function discordBridgeServer(source) {
+  modal('Bridge a Discord server',`
+    <p class="bridge-platform-note">Copy the server ID from List servers.</p>
+    <form class="matrix-login-form" id="discord-guild-form"><label class="category-field">Server ID<input name="server" inputmode="numeric" pattern="[0-9]{16,22}" required></label><button class="btn">Bridge server</button></form>
+    <p id="matrix-login-status" role="status"></p>`);
+  submitDiscordBridge('#discord-guild-form','guild','server',source);
+}
+function submitDiscordBridge(selector,action,field,source) {
+  const form = document.querySelector(selector);
+  const status = document.querySelector('#matrix-login-status'), button = form.querySelector('button');
+  form.onsubmit = async event => {
+    event.preventDefault();
+    const value = form.elements[field].value.trim();
+    if (field === 'token') form.elements[field].value = '';
+    button.disabled = true;
+    status.textContent = 'Contacting bridge…';
+    try {
+      const chat = await matrixPost('bridges/discord/'+action,{[field]:value},source.matrixAccountKey);
+      if (form.isConnected) openMatrixSource(chat);
+    } catch (error) { if (status.isConnected) status.textContent = error.message; }
+    finally { if (button.isConnected) button.disabled = false; }
+  };
+}
+function platformSetup(bridge,connected) {
+  const bridgeHost = matrixAccount?.homeserver;
+  const local = !bridgeHost || /^http:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/.test(bridgeHost);
+  const upstream = bridge.repo ? 'https://github.com/'+bridge.repo : null;
+  const url = bridge.url || upstream;
+  modal(esc(bridge.name),`${bridge.reason ? `<p class="modal-intro">${esc(bridge.reason)}</p>` : ''}
+    ${local && bridge.setupCommand ? `<pre class="bridge-command">${esc(bridge.setupCommand)}</pre><p class="bridge-platform-note">Run on the computer hosting your private Matrix server.</p>` : ''}
+    ${url ? `<a class="text-action" href="${esc(url)}" target="_blank" rel="noreferrer">Bridge setup instructions ${icon('out')}</a>` : ''}
+    ${bridge.acceptsExternal && connected ? `<p class="bridge-platform-note">Already registered the bridge on your homeserver?</p>
+    <form class="matrix-login-form" id="external-bridge-form"><label class="category-field">Matrix bot ID<input name="bot" type="text" required placeholder="@bridgebot:example.org"></label>
+    <label class="category-field">Command prefix<input name="prefix" type="text" required value="${esc(bridge.prefix || '!bridge')}"></label>
+    <button class="btn">Save bridge</button></form><div id="external-bridge-status" role="status"></div>` : ''}`);
+  const form = document.querySelector('#external-bridge-form');
+  if (!form) return;
+  form.onsubmit = async event => {
+    event.preventDefault();
+    const button = form.querySelector('button'), status = document.querySelector('#external-bridge-status');
+    button.disabled = true;
+    try {
+      await matrixPost('bridges/'+bridge.id+'/configure',{bot:form.elements.bot.value.trim(),prefix:form.elements.prefix.value.trim()},matrixAccount?.accountKey);
+      if (form.isConnected) document.querySelector('#modal').close();
+      loadMessagingPlatforms();
+    } catch (error) {
+      if (status.isConnected) status.textContent = error.message;
+    } finally { if (button.isConnected) button.disabled = false; }
+  };
+}
 function telegramCredentials(){modal('Telegram API credentials',`<p class="bridge-platform-note">Create your API ID and hash at <a href="https://my.telegram.org/apps" target="_blank" rel="noreferrer">my.telegram.org/apps</a>.</p><form id="telegram-credentials"><label class="category-field">API ID<input type="number" id="telegram-api-id" required min="1" autocomplete="off"></label><label class="category-field">API hash<input type="password" id="telegram-api-hash" required autocomplete="off"></label><button class="btn full">Save locally</button></form><div id="telegram-credentials-status" role="status"></div>`);document.querySelector('#telegram-credentials').onsubmit=async e=>{e.preventDefault();try{await matrixAPI('bridges/telegram/credentials',{method:'POST',body:JSON.stringify({apiID:document.querySelector('#telegram-api-id').value,apiHash:document.querySelector('#telegram-api-hash').value})});document.querySelector('#telegram-api-hash').value='';document.querySelector('#telegram-credentials-status').textContent='Saved. Run npm run setup:bridges -- telegram, then reopen Platforms.'}catch(error){document.querySelector('#telegram-credentials-status').textContent=error.message}}}
 document.addEventListener('keydown' ,e=>{if((e.metaKey||e.ctrlKey)&&e.key==='k'){e.preventDefault();go('Search');document.querySelector('#search-input').focus()}});publishDuePosts();render();
 
-function newMatrixChat(){modal('Matrix',`<form id="matrix-new-chat"><label class="category-field">User or room<input type="text" id="matrix-target" placeholder="@user:server or #room:server" autocomplete="off" required></label><button class="btn full">Open chat</button></form><div id="matrix-new-status" role="status"></div>`);document.querySelector('#matrix-target').focus();document.querySelector('#matrix-new-chat').onsubmit=async e=>{e.preventDefault();const button=e.currentTarget.querySelector('button'),status=document.querySelector('#matrix-new-status');button.disabled=true;status.textContent='Opening…';try{const chat=await matrixAPI('conversations',{method:'POST',body:JSON.stringify({target:document.querySelector('#matrix-target').value.trim()})}),id='matrix:'+encodeURIComponent(chat.id);let source=sources.find(s=>s.id===id);if(!source){source={id,name:chat.title,initial:chat.title.slice(0,1),color:'#aaa',type:chat.type==='group'?'Organization':'Person',bio:'',links:['Matrix'],saved:true,matrixChatId:chat.id,matrixAccountID:'matrix',matrixNetwork:'Matrix',matrixReadOnly:false};sources.push(source)}else source.saved=true;persist();document.querySelector('#modal').close();selectedSource=id;go('Source');if(chat.warning)toast(chat.warning)}catch(error){if(status.isConnected)status.textContent=error.message}finally{if(button.isConnected)button.disabled=false}}}
+function newMatrixChat() {
+  modal('New Matrix chat',`<form id="matrix-new-chat" class="matrix-login-form"><label class="category-field">User or room<input type="text" id="matrix-target" placeholder="@user:server or #room:server" autocomplete="off" required></label><button class="btn full">Open chat</button></form><div id="matrix-new-status" role="status"></div>`);
+  const form = document.querySelector('#matrix-new-chat'), input = document.querySelector('#matrix-target');
+  input.focus();
+  form.onsubmit = async event => {
+    event.preventDefault();
+    const button = form.querySelector('button'), status = document.querySelector('#matrix-new-status');
+    button.disabled = true;
+    status.textContent = 'Opening…';
+    try {
+      const chat = await matrixPost('conversations',{target:input.value.trim()},matrixAccount?.accountKey);
+      if (form.isConnected) openMatrixSource(chat);
+    } catch (error) { if (status.isConnected) status.textContent = error.message; }
+    finally { if (button.isConnected) button.disabled = false; }
+  };
+}
 
 async function emailAPI(route,options={}){const account=page==='Source'?sources.find(s=>s.id===selectedSource)?.emailAccount:null;const response=await fetch('/api/email/'+route,{...options,headers:{...(account?{'X-Email-Account':account}:{}),...(options.body?{'Content-Type':'application/json'}:{}),...options.headers}});const data=await response.json();if(!response.ok)throw new Error(data.error||'Email request failed');return data}
 async function emailConfigure(){let account;try{account=await emailAPI('status')}catch(e){toast(e.message);return}modal('Email',`<form id="email-connect"><label class="category-field">Email address<input type="email" id="email-address" required value="${esc(account.address||'')}" autocomplete="username"></label><label class="category-field">Username<input id="email-username" value="${esc(account.username||'')}" autocomplete="off" placeholder="Same as email address"></label><label class="category-field">App password<input type="password" id="email-password" autocomplete="new-password" ${account.configured?'':'required'} placeholder="${account.configured?'Leave empty to keep current password':''}"></label>${['imap','smtp'].map(kind=>`<fieldset class="email-server"><legend>${kind.toUpperCase()}</legend><label class="category-field">Server<input id="email-${kind}-host" required value="${esc(account[kind]?.host||'')}"></label><label class="category-field">Port<input id="email-${kind}-port" type="number" min="1" max="65535" required value="${account[kind]?.port||(kind==='imap'?993:465)}"></label><label class="category-field">Encryption<select id="email-${kind}-tls"><option value="tls" ${account[kind]?.secure!==false?'selected':''}>TLS</option><option value="starttls" ${account[kind]?.secure===false?'selected':''}>STARTTLS</option></select></label></fieldset>`).join('')}<div class="email-actions">${account.configured?'<button type="button" class="text-action" id="email-disconnect">Disconnect</button>':''}<button class="btn" id="email-connect-submit">Connect</button></div></form><div id="email-connect-status" role="status"></div>`);document.querySelector('#email-connect').onsubmit=async e=>{e.preventDefault();const button=document.querySelector('#email-connect-submit'),status=document.querySelector('#email-connect-status');button.disabled=true;status.textContent='Connecting…';const data={address:document.querySelector('#email-address').value.trim(),username:document.querySelector('#email-username').value.trim(),password:document.querySelector('#email-password').value};for(const kind of ['imap','smtp'])data[kind]={host:document.querySelector('#email-'+kind+'-host').value.trim(),port:Number(document.querySelector('#email-'+kind+'-port').value),secure:document.querySelector('#email-'+kind+'-tls').value==='tls'};try{await emailAPI('configure',{method:'POST',body:JSON.stringify(data)});document.querySelector('#email-password').value='';emailState.items=[];emailState.message=null;emailState.address='';document.querySelector('#modal').close();loadMessagingPlatforms()}catch(error){if(status.isConnected)status.textContent=error.message}finally{if(button.isConnected)button.disabled=false}};document.querySelector('#email-disconnect')?.addEventListener('click',async()=>{try{await emailAPI('disconnect',{method:'POST',body:'{}'});emailState.items=[];emailState.message=null;emailState.address='';document.querySelector('#modal').close();loadMessagingPlatforms()}catch(e){document.querySelector('#email-connect-status').textContent=e.message}})}

@@ -17,13 +17,13 @@ Open http://127.0.0.1:3000 → Settings → Messaging → Platforms. Link accoun
 
 | Platform | Setup |
 | --- | --- |
-| Matrix | Native; Platforms → Matrix → Chats or New chat |
+| Matrix | Settings → Messaging → Sign in, then Chats or New chat |
 | Slack | `setup:bridges -- slack`; workspace login |
 | Steam | `setup:bridges -- steam`; experimental, Steam mobile QR login |
 | Microsoft Teams | `setup:bridges -- teams`; community connector, work/school or personal login flow |
 | Email | Direct IMAP/SMTP; Platforms → Email → Connect |
 | WhatsApp | Included by `setup:matrix`; phone pairing |
-| Discord | `setup:bridges -- discord` |
+| Discord | `setup:bridges -- discord`; mobile QR or Discord bot login |
 | Instagram | `setup:bridges -- instagram` |
 | Facebook Messenger | `setup:bridges -- messenger` |
 | Bluesky | `setup:bridges -- bluesky` |
@@ -40,7 +40,7 @@ Open http://127.0.0.1:3000 → Settings → Messaging → Platforms. Link accoun
 | Reddit | [Community bridge](https://github.com/ricardo-duarte-av/matrix-redditchat-bridge); not installed or verified |
 | Threads | No maintained standalone messaging bridge verified |
 
-Matrix's New chat accepts `@user:server`, `#room:server`, or `!room:server`. Direct chats are encrypted and reused when already open. Opening a direct chat invites that user; it does not send a text message. Room joining is explicit. The default private `nav.local` server has federation disabled, so it can reach local Matrix users and bridge conversations only. To talk to users on public Matrix servers, configure an existing HTTPS homeserver and a new dedicated device access token in your private `.env` using `.env.example`; keep its crypto store. Existing account login and multi-account switching are not implemented in the UI. Bridges must be registered on whichever homeserver the app uses.
+Matrix's New chat accepts `@user:server`, `#room:server`, or `!room:server`. Direct chats are encrypted and reused when already open. Opening a direct chat invites that user; it does not send a text message. Room joining is explicit. The default private `nav.local` server has federation disabled, so it can reach local Matrix users and bridge conversations only. To use an existing HTTPS Matrix homeserver, enter your username and password in Settings → Messaging → Sign in. If the homeserver requires SSO, use a dedicated Matrix device token. Nav uses one Matrix connection at a time and keeps the encryption store for each device. Bridges must be registered on whichever homeserver the app uses.
 
 For separate bridges, follow upstream registration and installation instructions, then save the bridge bot ID and command prefix in Platforms. Saving a bot ID does not install a service. A remote Mac relay requires a secure private or HTTPS route to the same homeserver; the default localhost-only server is not remotely reachable. Do not expose it publicly to solve this.
 
@@ -55,11 +55,19 @@ Linux services, encrypted control-room replies for the official packaged bridges
 Credentials and encryption data remain under `.local/` and `.env`; neither is served to the browser or committed. Enter account credentials only into your local setup and the appropriate bridge login flow, never into this chat.
 
 
+## Discord
+
+Open **Platforms → Discord → Link with QR** and approve the QR with the Discord mobile app. Once the bridge reports success, open **Discord chats** to find your imported direct messages and server channels. **List servers** shows which servers you can bridge. Use **Bridge server** and enter the server ID you want to bridge. Server spaces and their joined channels appear in Matrix after the bridge creates them. Nav lists the joined channels under **Discord chats**.
+
+For a Discord bot you own, open **Manage → Use a bot**. Enable Server Members and Message Content intents in the Discord Developer Portal and invite the bot to the servers it needs to access. Nav passes the token to the registered Discord bridge in its private encrypted management room, then the bridge handles login. A bot can access its authorized channels.
+
+For installations behind a trusted HTTPS proxy, the bridge installer uses the host’s `SSL_CERT_FILE` when present. Set `NAV_BRIDGE_CA_BUNDLE` to select a different trusted bundle.
+
 ## Microsoft Teams
 
 The standalone community connector is [YourSandwich/mautrix-teams](https://github.com/YourSandwich/mautrix-teams), pinned to v32.0. Both Linux amd64 and arm64 archives are checked against upstream release SHA-256 files, then the extracted executable is checked again. The installer runs the binary in the already pinned Steam bridge runtime image because it includes libolm; the Steam program is not started, and no Steam account is needed.
 
-Run `npm run setup:bridges -- teams`, then Platforms → Microsoft Teams → Link. Choose the work/school or personal flow and use the Microsoft login URL displayed by the bot. Workplace authentication policies may affect login. External Microsoft login and real-contact delivery have not been verified here. The local standalone service, encrypted control-room join, and encrypted help response passed. Upstream advertises more Teams features than this app currently exposes; the app's existing external-message support remains text and incoming attachments, without Teams calls.
+Run `npm run setup:bridges -- teams`, then Platforms → Microsoft Teams → Link. Choose the work/school or personal flow and use the Microsoft login URL displayed by the bot. Workplace authentication policies may affect login. External Microsoft login and real-contact delivery have not been verified here. The local standalone service, encrypted control-room join, and encrypted help response passed. Upstream advertises more Teams features than this app currently exposes; Nav uses the room’s advertised messaging features when available.
 
 ## Email
 

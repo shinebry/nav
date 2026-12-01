@@ -12,3 +12,36 @@ test('external bridge configuration rejects unknown platforms and invalid bot ID
 test('Matrix is native and Slack/Steam reference pinned standalone artifacts',()=>{const d=require('../bridges.json');assert.equal(d.find(b=>b.id==='matrix').status,'native');const slack=d.find(b=>b.id==='slack');assert.equal(slack.repo,'mautrix/slack');assert.ok(require('node:fs').existsSync(require('node:path').join(__dirname,'..',slack.checksum)));const steam=d.find(b=>b.id==='steam');assert.equal(steam.status,'experimental');assert.match(steam.image,/@sha256:[a-f0-9]{64}$/);assert.equal(steam.loginCommand,'login qr');assert.equal(steam.entrypoint,'/app/steam')});
 
 test('Teams has pinned community artifacts for both desktop CPU architectures and email is direct',()=>{const defs=require('../bridges.json'),teams=defs.find(b=>b.id==='teams');assert.equal(teams.community,true);assert.equal(teams.repo,'YourSandwich/mautrix-teams');for(const arch of ['amd64','arm64'])assert.match(teams.binarySha256[arch],/^[a-f0-9]{64}$/);assert.ok(teams.archiveEntry.endsWith('/mautrix-teams'));assert.equal(defs.find(b=>b.id==='email').status,'email')});
+
+test('room actions honor bridge capabilities and Matrix room permissions',()=>{
+  const {roomCapabilities}=require('../matrix-room');
+  const user='@tester:nav.local';
+  const membership={type:'m.room.member',state_key:user,content:{membership:'join'}};
+  const bridge={type:'m.bridge',state_key:'bridge',content:{protocol:{id:'telegram',displayname:'Telegram'}}};
+  const features={type:'com.beeper.room_features',state_key:'bridge',content:{
+    reply:2,edit:2,delete:-1,reaction:2,allowed_reactions:['❤️'],typing_notifications:true,
+    file:{'m.image':{mime_types:{'image/*':2},max_size:1000}}
+  }};
+  const native=roomCapabilities([membership],user);
+  assert.ok(native.attachments&&native.reply&&native.edit&&native.remove&&native.react&&native.receipts);
+  const bridged=roomCapabilities([membership,bridge,features],user);
+  assert.equal(bridged.platform,'telegram');
+  assert.equal(bridged.remove,false);
+  assert.equal(bridged.receipts,false);
+  assert.equal(bridged.file['m.image'].maxSize,1000);
+  assert.deepEqual(bridged.allowedReactions,['❤️']);
+  assert.ok(bridged.reply&&bridged.typing&&bridged.attachments);
+  const power={type:'m.room.power_levels',state_key:'',content:{events_default:50}};
+  assert.equal(roomCapabilities([membership,bridge,features,power],user).text,false);
+  assert.equal(roomCapabilities([membership,bridge],user).attachments,false);
+});
+
+test('the pinned Discord bridge is recognized from its portal metadata',()=>{
+  const {roomCapabilities}=require('../matrix-room');
+  const user='@tester:nav.local';
+  const discord={type:'m.bridge',state_key:'fi.mau.discord://discord/123/456',content:{protocol:{id:'discordgo'}}};
+  const actual=roomCapabilities([{type:'m.room.member',state_key:user,content:{membership:'join'}},discord],user);
+  assert.equal(actual.platform,'discord');
+  assert.equal(actual.maxText,2000);
+  assert.ok(actual.reply&&actual.react&&actual.attachments);
+});

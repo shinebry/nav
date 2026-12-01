@@ -1,6 +1,9 @@
 # Sources
 
-Import a public profile, website, RSS or Atom link from Sources. Search can find public identities or accept a URL. Open a source to refresh its enabled connections; Today refreshes configured sources when clicked. No polling, autoplay, suggested accounts, or sample updates are enabled by default. Reload restores cached updates without making provider requests.
+Import a public profile, website, RSS or Atom link from Sources. Search can find public identities or accept a URL. Open a source to refresh its enabled connections; Today refreshes configured sources when clicked. The running app server checks enabled connections on followed sources about every 15 minutes, including while the browser is closed. Open tabs read changed cached records about once a minute and when they become visible again. The server stores the followed connection list privately next to its source cache. A stopped server resumes when restarted.
+
+For websites, Sources uses advertised RSS, Atom, or JSON Feed. When the site publishes recognizable article data, Sources shows those articles with their original links. For other readable public pages, it records a baseline and adds an update when the page text changes. Open **Manage** to see whether a connection is watching page changes. Sites with login walls, access blocks, or content unavailable in the initial response may need a provider feed or connector.
+
 
 **Manage** holds the name, type, enabled accounts, applicable sections, and provider setup. Find accounts uses public database identifiers and explicit website ownership links. Names alone produce candidates to confirm. Sources with the same confirmed Wikidata identity are combined without duplicating workspace tabs. YouTube Topic channels require corroboration from both Wikidata and MusicBrainz; otherwise they remain separate.
 
@@ -10,12 +13,20 @@ Import a public profile, website, RSS or Atom link from Sources. Search can find
 | --- | --- |
 | RSS / Atom, including podcasts | Public posts, originals, enclosure playback |
 | Bluesky | Public author feed, paginated; reposts excluded |
-| YouTube | Exact-channel video RSS and publicly available community posts with matching author channel |
+| YouTube | Exact-channel video RSS or the YouTube Data API with an API key, plus publicly reachable community pages with matching author channel |
+| Threads | Exact-account public posts through the Threads API with a token that has the `threads_profile_discovery` permission |
+| Instagram | Public professional accounts through Meta Business Discovery. Requires a compatible access token and the connected professional account ID |
+| Facebook | Facebook Pages by numeric ID. Requires a token with read access to the Page |
 | Bandcamp | Public artist catalog and publicly exposed audio streams on album/track pages |
 | Spotify | Exact artist's album catalog through the official API; client credentials required |
 | X | Official API author posts; bearer token and provider API access required |
 | Bandsintown | Exact artist's public structured events, or API with registered app ID |
-| Mastodon / Tumblr / Reddit | Their available public RSS feeds; provider restrictions can block access |
+| Mastodon and other compatible fediverse accounts | Public RSS or the actor's public ActivityPub outbox |
+| Tumblr | Public blog RSS |
+| Reddit | Public user or subreddit RSS, with an official OAuth read connector when RSS is unavailable. Approved app credentials let Sources renew its Reddit access automatically |
+| TikTok | Videos from a creator who authorized the app with profile and video-list access |
+| LinkedIn | Organization posts through the Posts API, with approved access and a numeric organization ID |
+| Websites | RSS, Atom, JSON Feed, structured articles, or changes to readable public page content |
 | Other social links | Saved as profile links; no claim of supported ingestion |
 
 Private or unavailable feeds are not bypassed. Spotify catalog access does not grant full-track playback. Historical completeness depends on each provider's API/feed. Earlier-post controls appear only when a provider supplies a cursor. YouTube community and Bandcamp public-page parsers can need maintenance when those sites change.
@@ -44,7 +55,7 @@ Image URL search provides Google Lens and TinEye handoffs without credentials. I
 
 ## Configuration and verification
 
-Manage → provider Setup stores optional Spotify, X, Bandsintown and SauceNAO credentials privately in `.local/source-credentials.json` with mode 0600. Environment equivalents are `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, `X_BEARER_TOKEN`, `BANDSINTOWN_APP_ID`, and `SAUCENAO_API_KEY`. Configuration responses expose only whether a key is configured. Do not commit keys. Cached normalized records are private in `.local/source-cache.json`.
+Manage → provider Setup stores optional provider credentials privately in `.local/source-credentials.json` with mode 0600. Environment equivalents include `YOUTUBE_API_KEY`, `THREADS_ACCESS_TOKEN`, `META_ACCESS_TOKEN`, `META_INSTAGRAM_ACCOUNT_ID`, `META_FACEBOOK_ACCESS_TOKEN`, `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, `X_BEARER_TOKEN`, `BANDSINTOWN_APP_ID`, `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET`, `REDDIT_ACCESS_TOKEN`, `TIKTOK_ACCESS_TOKEN`, `LINKEDIN_ACCESS_TOKEN`, and `SAUCENAO_API_KEY`. Configuration responses expose only whether a key is configured. Do not commit keys. Cached normalized records are private in `.local/source-cache.json`.
 
 The deployment must allow provider API, artwork and chosen feed/media domains. The restricted cloud environment may require its saved network configuration to be applied first; adding a URL does not modify network policy. Custom Mastodon/website feeds need their own host grants. No key can overcome a provider's account permissions or API plan restrictions.
 

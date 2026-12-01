@@ -55,7 +55,8 @@
     "checksum": "infra/mautrix-discord.sha256",
     "bot": "discordbot",
     "prefix": "!discord",
-    "auth": "Follow the bridge bot's account login instructions",
+    "loginCommand": "login-qr",
+    "auth": "Scan and approve the QR in the Discord mobile app",
     "configTemplate": {
       "url": "https://raw.githubusercontent.com/mautrix/discord/v0.7.7/example-config.yaml",
       "sha256": "a17c8ae8ce8dcbaa62e93cb4a02e3dc614dcb35e7148296a8376aa2495eaf824"

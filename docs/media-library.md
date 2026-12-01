@@ -19,9 +19,37 @@ Supported:
 
 Requests are made in response to user searches, explicit catalog browsing, playback source selection, or enabled automatic metadata matching during import. Catalogs are not recommendations and are not loaded as a feed on launch. Add-on `player` and `library` activity-reporting resources are not invoked. Automatic next-episode playback is not introduced.
 
-Torrent hashes/magnets, exact torrent file indexes, browser-compatible torrent streams, native HLS and FFmpeg conversion of finite video are implemented by the standalone [playback engine](playback-engine.md). Unsupported protocols (including YouTube-specific IDs, IPFS, NZB/archive extraction and DRM) remain explicit. Add-ons requiring configuration should be configured with their provider before pasting the ready manifest URL.
+Torrent hashes/magnets, exact torrent file indexes, browser-compatible torrent streams, native HLS and FFmpeg conversion of finite video are implemented by the standalone [playback engine](playback-engine.md). YouTube video IDs open the official embedded player in Nav, subject to YouTube’s embedding rules. Set `NAV_STREMIO_SERVER_URL=http://127.0.0.1:11470` on the Nav host to use an existing Stremio streaming server for RAR, ZIP, 7z, TAR, TGZ, NZB, and FTP sources. HTTPS player frames can open in Nav in a sandbox, with a provider link available if embedding fails. IPFS and provider-specific DRM remain unsupported. Add-ons requiring configuration should be configured with their provider before pasting the ready manifest URL.
 
 Configured transport URLs can contain keys and are stored server-side in `.local/media-addons.json` with private file permissions. The installed list exposes manifest details and an opaque key, not the configured transport URL. Playback uses temporary local tickets; provider-request headers stay on the server. API routes accept local, same-origin access only. Credentials must be entered in the local application, not chat.
+
+## Playback and appearance
+
+In the Sources picker, filter by resolution, release quality, add-on, text, or in-app playback availability. Resolution and release quality use the labels and filenames supplied by the add-on. These preferences are stored in the current browser.
+
+Use **Cinema mode** above the video to enlarge it and dim the surrounding app while staying in the window. Escape exits cinema mode. **Settings → Appearance** offers Dark, Light, and a custom two-color gradient.
+
+## Music, lyrics, and radio
+
+Imported tracks use readable file tags or an artist–title filename to identify the recording. Nav checks LRCLIB for lyrics after import when it can identify the artist and title and no timed lyrics are available yet. Nav keeps saved and database lyrics separately and prefers a timed version by default. Plain lyrics are available in the expanded view when there is no timing. The dock displays one timed line using the existing seek bar, with toggle, timestamp, and expand controls. **Select or manage lines → Select lines** can copy selected text or save a PNG.
+
+**Music sources** shows the active recording, alternate saved sources with a matching track identity, and the available lyric versions with **Timed** or **Untimed** labels. Apply a preference to the track, the saved album, or selected songs by the same artist. Audio provider preferences fall back to each song's own source when there is no matching alternative. Explicit and clean-version labels come from provider metadata.
+
+Reuse starts as **Unverified**. For a direct audio URL, provide the artist release and the matching Wikimedia Commons file record in **Music sources → Verify license**. Nav checks for the exact audio URL, the attribution link and a matching Creative Commons statement before displaying the license and its reuse conditions. A missing match does not establish either permission or a prohibition.
+
+For an imported audio file, **Stems → Separate track** runs the open-source Demucs HTDemucs model on the Nav server. The mixer provides vocals, drums, bass, and other instruments with individual gain, live level meters, and mute controls. Open **Equalizer** in Stems to adjust bass, mids, and treble through the same audio pipeline. It follows the existing time bar and can switch back to the original mix. Separation leaves the original file unchanged and clears temporary stem files after loading. Install Demucs and a Torchaudio WAV backend such as SoundFile on the server, or set `NAV_DEMUCS_PATH` to its executable. Nav also detects `.local/demucs/bin/demucs`. The model is cached under `.local/demucs-models` by default.
+
+On browsers with Document Picture-in-Picture, the dock can float music playback with an independent lyrics toggle. Translation uses the browser's Translator API where the selected language pair is available. Translated lines keep the original timestamps.
+
+Search **Radio** or **College radio** to find public stations from Radio Browser. Save stations to reopen them from the library. Under **Saved → View options → Add music link**, save a direct audio URL or a provider page. Supported links open provider players for Spotify, SoundCloud, Apple Music, Deezer, TIDAL, and YouTube Music, or public Bandcamp audio when available. Other provider pages open externally. Embedded players follow their provider's playback rules and do not expose a time position to Nav's lyric controls.
+
+### Song, album, and label views
+
+Open a song from search, Saved, an album track list, or **Player → View song**. The compact release header shows available artwork, artist, date, and explicit status. Apple Music catalog tracks can open their album and available track list. A label appears only when MusicBrainz matches the release and agrees on the label. Select a label to browse its MusicBrainz catalog in pages. The **Artists** view collects the distinct artists credited on all loaded releases.
+
+Click a playable album track to start it. Its **⋯** menu contains song details and saving. The popularity toggle shows available ListenBrainz and Last.fm scrobbles and views for a linked YouTube video. To reduce double counting, the estimate uses the larger of the two scrobble counts plus the linked video's views. It is not a count of unique listeners or a total for every streaming service. **Credits** shows roles linked to a matching MusicBrainz recording.
+
+For native audio with a linked YouTube video, add its URL in **Music sources** and use **Video** or **Song** on the dock. Video starts at the current audio position when supported by the embed. Switching back restores the preserved audio position rather than inferring alignment from the video.
 
 ## Metadata and cast
 

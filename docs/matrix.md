@@ -4,7 +4,9 @@ The app now talks directly to your own Matrix homeserver. Standalone mautrix bri
 
 ## Start on your own computer
 
-Requirements: Node.js 22+, Docker with Compose running Linux containers, and an x64 or arm64 computer. The app connects to local services; Docker Desktop works on Windows/macOS and Docker Engine on Linux.
+If you already have a Matrix homeserver, run Nav and open **Settings → Messaging → Sign in**. Enter its URL and your Matrix username and password, or use a new dedicated Matrix device token for servers that require single sign-on. Nav saves the device token in its private data directory and keeps a separate encryption store for each device. A new device may need keys shared from another Matrix client before it can read older encrypted messages.
+
+To host your own Synapse and WhatsApp bridge, use Node.js 22+, Docker with Compose running Linux containers, and an x64 or arm64 computer. Docker Desktop works on Windows/macOS and Docker Engine on Linux.
 
 ```sh
 npm ci
@@ -14,11 +16,11 @@ npm run personal
 
 Open http://127.0.0.1:3000. In Settings → Messaging:
 
-1. Check connection. This initializes the encrypted Matrix client.
+1. Confirm Messaging shows the local Matrix account.
 2. Open Platforms → WhatsApp → Link. The app creates a private encrypted management room with `@whatsappbot:nav.local` and sends `!wa login` to that local bridge bot.
-3. Refresh the chat to see the bridge's prompt and QR code. On your phone, open WhatsApp → Linked devices → Link a device and scan the QR code. Do not share QR codes or login credentials.
+3. The chat refreshes while open to show the bridge's prompt and QR code. On your phone, open WhatsApp → Linked devices → Link a device and scan the QR code. Do not share QR codes or login credentials.
 4. Choose chats lists joined and invited rooms. Add a room to Sources; choosing an invitation explicitly joins it.
-5. Open a source to read its messages. Refresh and earlier-message loading are explicit. Text sends only when you press Send/Enter; Shift+Enter adds a newline.
+5. Open a source to read its messages. Open conversations refresh automatically. Use Earlier messages to read older history. Text sends only when you press Send/Enter; Shift+Enter adds a newline.
 
 The QR expires according to the upstream bridge. Click Link again to request a fresh login prompt. The bridge may require following its bot instructions before emitting a QR.
 
@@ -51,11 +53,9 @@ If Docker uses a nondefault local socket, set `NAV_DOCKER_SOCKET` to that Unix s
 
 ## Current scope
 
-Implemented: local setup, encrypted Matrix sessions, room list/invitations, explicit join, bridge login control room, text send/read, encrypted attachment download and image/QR display. Message history stays in browser memory. Sending returns homeserver acceptance, not a claim of delivery on the external network. Failures never trigger an automatic send retry.
+Nav supports text, replies, media attachments, edits, removals, reactions, typing, and read receipts in native Matrix rooms. Bridged rooms show the actions advertised by the bridge or known to be supported by the pinned Discord bridge. Room permissions, attachment types, and size and text limits still apply. Sending reports homeserver acceptance. Uncertain sends require checking history before trying again. Voice and video calls are outside this integration.
 
-Native Matrix chats and additional packaged bridges and manual connectors are listed in [platform setup](platforms.md). Install only the services you want, then link each account explicitly in Settings → Messaging → Platforms. No external account is automatically logged in.
-
-The app's local mock call UI, editable histories, reactions, typing events, and file composer are separate features; they are not yet mapped onto Matrix/platform equivalents. Outbound attachments are not yet wired to bridges. Incoming media uses the homeserver's authenticated repository; no arbitrary local file paths are exposed.
+See [platform setup](platforms.md) to link Discord and other services. Link each platform account explicitly. Message histories and drafts stay in browser memory. Sign-in tokens and encryption stores are private to the Nav server.
 
 ## Validation and remaining account step
 

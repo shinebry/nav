@@ -52,9 +52,9 @@ async function directRoom(client, userId, target) {
   return room;
 }
 
-async function openNativeChat({client, userId}, input) {
+async function openNativeChat({client, userId, accountKey}, input) {
   const target = validateTarget(typeof input?.target === 'string' ? input.target.trim() : undefined);
-  const key = userId + '\0' + target;
+  const key = (accountKey || userId) + '\0' + target;
   if (pending.has(key)) return pending.get(key);
   const request = (async () => {
     const result = target.startsWith('@')
